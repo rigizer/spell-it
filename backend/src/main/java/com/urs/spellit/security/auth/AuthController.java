@@ -35,8 +35,8 @@ public class AuthController {
         return ResponseEntity.ok(authService.checkNickNameDuplicate(memberRequestDto));
     }
     @PostMapping("/withdrawal") //회원탈퇴
-    public ResponseEntity<Integer> withdrawal(@RequestBody MemberRequestDto memberRequestDto) {
-        return ResponseEntity.ok(authService.withdrawal(memberRequestDto));
+    public ResponseEntity<Integer> withdrawal() {
+        return ResponseEntity.ok(authService.withdrawal());
     }
 
     @PostMapping("/login") //로그인
@@ -45,9 +45,9 @@ public class AuthController {
     }
 
     @PostMapping("/logout") //로그아웃
-    public ResponseEntity<Integer> logout(@RequestBody MemberRequestDto memberRequestDto)
+    public ResponseEntity<Integer> logout()
     {
-        return ResponseEntity.ok(authService.logout(memberRequestDto));
+        return ResponseEntity.ok(authService.logout());
     }
 
     @PostMapping("/reissue")

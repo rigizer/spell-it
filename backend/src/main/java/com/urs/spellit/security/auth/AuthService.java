@@ -71,11 +71,12 @@ public class AuthService {
     }
 
     @Transactional
-    public int withdrawal(MemberRequestDto memberRequestDto) {
-        if (!memberRepository.existsByEmail(memberRequestDto.getEmail())) {
+    public int withdrawal() {
+        // 요청 본문이 아닌 로그인한 사용자를 기준으로 처리
+        Optional<Member> member = memberRepository.findById(SecurityUtil.getCurrentMemberId());
+        if (member.isEmpty()) {
             throw new RuntimeException("가입하지 않은 유저입니다");
         }
-        Optional<Member> member = memberRepository.findByEmail(memberRequestDto.getEmail());
         try {
             member.get().changeNickname("null");
             member.get().changeIsDeleted(true);
@@ -111,14 +112,10 @@ public class AuthService {
     }
 
     @Transactional
-    public int logout(MemberRequestDto memberRequestDto)
+    public int logout()
     {
-        if(!memberRepository.existsByEmail(memberRequestDto.getEmail()))
-        {
-            throw new RuntimeException("로그인하지 않은 유저입니다");
-        }
-        Optional<Member> member = memberRepository.findByEmail(memberRequestDto.getEmail());
-        Optional<RefreshToken> refreshToken=refreshTokenRepository.findByKey(Long.toString(member.get().getId()));
+        // 요청 본문이 아닌 로그인한 사용자를 기준으로 처리
+        Optional<RefreshToken> refreshToken=refreshTokenRepository.findByKey(Long.toString(SecurityUtil.getCurrentMemberId()));
         try{
             refreshTokenRepository.delete(refreshToken.get());
             return 200;
