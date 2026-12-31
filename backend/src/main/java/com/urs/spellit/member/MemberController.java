@@ -70,10 +70,11 @@ public class MemberController {
         return ResponseEntity.ok(memberService.setMyCharacter(gameCharacterEntity));
     }
 
-    @PutMapping("/record") //전적 갱신
-    public ResponseEntity<MemberRecordResponseDto> updateRecord(@RequestBody MemberRecordRequestDto memberRecordRequestDto)
+    // 전적은 게임이 끝날 때 서버가 기록한다. 클라이언트가 보낸 결과(playResult)는 쓰지 않고 현재 전적만 응답한다
+    @PutMapping("/record")
+    public ResponseEntity<MemberRecordResponseDto> getRecord()
     {
-        return ResponseEntity.ok(memberService.updateRecord(memberRecordRequestDto));
+        return ResponseEntity.ok(memberService.getRecord());
     }
 
     @PostMapping("/friend/ask") //친구 신청

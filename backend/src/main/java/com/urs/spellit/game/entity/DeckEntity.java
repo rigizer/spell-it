@@ -5,7 +5,7 @@ import com.urs.spellit.game.DeckRepository;
 import com.urs.spellit.member.model.entity.Member;
 import lombok.*;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 

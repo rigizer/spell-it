@@ -15,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -65,12 +67,24 @@ public class MemberService {
         return gameCharacterEntity; //곽춘배 반환
     }
 
-    public MemberRecordResponseDto updateRecord(MemberRecordRequestDto memberRecordRequestDto)
+    public MemberRecordResponseDto getRecord()
     {
-        Optional<Member> member=memberRepository.findById(SecurityUtil.getCurrentMemberId());
-        member.get().changeRecord(memberRecordRequestDto);
-        memberRepository.save(member.get());
-        return MemberRecordResponseDto.of(member.get());
+        return MemberRecordResponseDto.of(memberRepository.findById(SecurityUtil.getCurrentMemberId()).orElseThrow());
+    }
+
+    /**
+     * 게임 서버가 판정한 두 사람의 결과(win, lose, draw)를 함께 전적에 반영
+     *
+     * @param results 회원 id → 결과
+     */
+    // 기본 격리 수준(REPEATABLE READ)에서는 두 번째 회원을 잠그기 전에 접속 상태가 바뀌면
+    // MariaDB 가 "Record has changed since last read" 오류를 낸다
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void recordResults(Map<Long, String> results)
+    {
+        // 다른 게임의 기록과 겹쳐도 교착되지 않게 항상 id 순서로 잠근다
+        new TreeMap<>(results).forEach((memberId, result) ->
+                memberRepository.findWithLockById(memberId).orElseThrow().changeRecord(result));
     }
 
     public List<CardEntity> setUserDeck(List<CardEntity> cardEntities) {
@@ -221,70 +235,32 @@ public class MemberService {
 
         return true;
     }
+    @Transactional
     public List<Long> playerOnline(long memberId) {
-        Optional<Member> playerOpt = memberRepository.findById(memberId);
-        if(playerOpt.isEmpty()) {
-            log.error("온라인으로 표시할 유저가 없습니다. : There is no Member");
-            return null;
-        }
-        Member player = playerOpt.get();
-        player.setIsOnline(true);
-        memberRepository.save(player);
-        List<Friend> friends = friendRepository.findAllByMemberId(memberId);
-        List<Long> friendsId = new ArrayList<>();
-        for(Friend f : friends) {
-            friendsId.add(f.getFriendId());
-        }
-        return friendsId;
+        memberRepository.updateOnline(memberId, true);
+        return getFriendIds(memberId);
     }
 
+    @Transactional
     public List<Long> playerOffline(long memberId) {
-        Optional<Member> playerOpt = memberRepository.findById(memberId);
-        if(playerOpt.isEmpty()) return null;
-        Member player = playerOpt.get();
-        player.setIsOnline(false);
-        memberRepository.save(player);
-        List<Friend> friends = friendRepository.findAllByMemberId(memberId);
-        List<Long> friendsId = new ArrayList<>();
-        for(Friend f : friends) {
-            friendsId.add(f.getFriendId());
-        }
-        return friendsId;
+        memberRepository.updateOnline(memberId, false);
+        return getFriendIds(memberId);
     }
 
-    public Set<Long> playerPlayStart(long player1Id, long player2Id) {
-        Optional<Member> playerOpt1 = memberRepository.findById(player1Id);
-        Optional<Member> playerOpt2 = memberRepository.findById(player2Id);
-        if(playerOpt1.isEmpty() || playerOpt2.isEmpty()) return null;
-        Member player1 = playerOpt1.get();
-        Member player2 = playerOpt2.get();
-        player1.setIsPlaying(true);
-        player2.setIsPlaying(true);
-        memberRepository.save(player1);
-        memberRepository.save(player2);
-        List<Friend> friends1 = friendRepository.findAllByMemberId(player1Id);
-        List<Friend> friends2 = friendRepository.findAllByMemberId(player2Id);
-        Set<Long> friendsId = new HashSet<>();
-        for(Friend f : friends1) {
-            friendsId.add(f.getFriendId());
-        }
-        for(Friend f: friends2) {
-            friendsId.add(f.getFriendId());
-        }
-        return friendsId;
+    @Transactional
+    public List<Long> playerPlayStart(long memberId) {
+        memberRepository.updatePlaying(memberId, true);
+        return getFriendIds(memberId);
     }
+
+    @Transactional
     public List<Long> playerPlayEnd(long memberId) {
-        Optional<Member> playerOpt = memberRepository.findById(memberId);
-        if(playerOpt.isEmpty()) return null;
-        Member player = playerOpt.get();
-        player.setIsPlaying(false);
-        memberRepository.save(player);
-        List<Friend> friends = friendRepository.findAllByMemberId(memberId);
-        List<Long> friendsId = new ArrayList<>();
-        for(Friend f : friends) {
-            friendsId.add(f.getFriendId());
-        }
-        return friendsId;
+        memberRepository.updatePlaying(memberId, false);
+        return getFriendIds(memberId);
+    }
+
+    private List<Long> getFriendIds(long memberId) {
+        return friendRepository.findAllByMyId(memberId).stream().map(Friend::getFriendId).toList();
     }
 
     public int updateMemberInfoById(MemberUpdateRequestDto murDto) {

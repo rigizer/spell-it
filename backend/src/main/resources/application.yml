@@ -2,16 +2,12 @@ server:
   port: 8080
   servlet:
     context-path: /api
-    encoding:
-      charset: UTF-8
-      enabled: true
-      force: true
   ssl:
     enabled: false
 spring:
-  mvc:
-    pathmatch:
-      matching-strategy: ant_path_matcher
+  jackson:
+    # 요청/응답 JSON 처리 규칙을 기존과 같게 유지
+    use-jackson2-defaults: true
   datasource:
     driver-class-name: org.mariadb.jdbc.Driver
     url: ${DB_URL:jdbc:mariadb://localhost:3306/spellit}
@@ -30,6 +26,10 @@ spring:
       mode: always
       encoding: UTF-8
   servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
     multipart:
       location: ${java.io.tmpdir}
       enabled: true
@@ -47,7 +47,15 @@ secret:
 cors:
   allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}
 
-# 화상/음성 채팅. OPENVIDU_URL 이 비어 있으면 비활성화
-openvidu:
-  url: ${OPENVIDU_URL:}
-  secret: ${OPENVIDU_SECRET:}
+# 게임 소켓
+socket:
+  auth-timeout: 10s   # 연결 후 이 시간 안에 auth 메시지를 보내야 한다
+  ping-interval: 20s
+  idle-timeout: 60s   # 핑에도 응답이 없으면 끊어진 것으로 본다
+
+# 음성 채팅 중계 서버(coturn). TURN_SECRET 은 coturn 의 static-auth-secret 과 같은 값이며, 비어 있으면 비활성화
+voice:
+  turn:
+    secret: ${TURN_SECRET:}
+    host: ${TURN_HOST:}   # 비어 있으면 접속한 사이트와 같은 호스트
+    port: ${TURN_PORT:3478}
