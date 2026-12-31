@@ -54,7 +54,7 @@
 | 영역 | 사용 기술 |
 |---|---|
 | 프론트엔드 | React 18, TypeScript, Redux Toolkit, three.js (React Three Fiber, three.quarks), Web Speech API |
-| 백엔드 | Java 11, Spring Boot 2.7, Spring Security + JWT, Spring Data JPA, WebSocket |
+| 백엔드 | Java 25, Spring Boot 4.2, Spring Security + JWT, Spring Data JPA, WebSocket |
 | 데이터베이스 | MariaDB |
 | 음성 감정 분석 | Python, Flask, PyTorch (DenseNet121) |
 | 인프라 | Docker Compose, nginx, GitHub Actions, GHCR, Raspberry Pi (arm64) |
@@ -83,7 +83,7 @@ flowchart LR
 
 ## 로컬 실행
 
-**필요 환경:** JDK 11, Node.js 20, Docker
+**필요 환경:** JDK 25, Node.js 20, Docker
 
 운영과 같은 구성을 로컬에서 그대로 띄웁니다.
 
