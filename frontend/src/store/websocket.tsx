@@ -1,6 +1,6 @@
-import React, { createContext, useRef } from 'react';
+import React, { createContext, useMemo, useRef } from 'react';
 import  { costActions } from "@/store/cost"
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useStore } from 'react-redux';
 
 // import store from "@/store/";
 import { RootState } from '@/store';
@@ -11,9 +11,8 @@ import { roomActions } from "@/store/room";
 import { friendsActions } from './friends';
 import { UserEntityType } from '@/utils/Types';
 import { WEBSOCKET_URL } from '@/utils/config';
-import game, { gameActions } from './game';
+import { gameActions } from './game';
 import { settleActions } from './settle';
-import { diffProps } from '@react-three/fiber/dist/declarations/src/core/utils';
 
 const WebSocketContext = createContext<any>(null);
 export { WebSocketContext };
@@ -22,30 +21,35 @@ export { WebSocketContext };
 export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) => {
   const webSocketUrl = WEBSOCKET_URL
   
-  let ws = useRef<WebSocket | null>(null).current;
-  let send = ws?.send;
+  // 렌더링과 무관하게 소켓은 하나만 유지한다
+  const wsRef = useRef<WebSocket | null>(null);
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
 
-  // const state = store.getState();
-  const state = useSelector((state: RootState) => state);
-  const game = useSelector((state:RootState)=>state.game)
-  const idx = useSelector((state:RootState) => state.game.idx)
-  const attacks = useSelector((state:RootState)=>state.game.attacks)
-  const roomId = useSelector((state: RootState) => state.room.roomId)
-  const memberId = useSelector((state: RootState) => state.user.id)
-  const p1Combo = useSelector((state: RootState) => (state.settle.p1Combo))
-
-
-  if (!ws) {
-    ws = new WebSocket(webSocketUrl);
+  const connect = () => {
+    const ws = new WebSocket(webSocketUrl);
+    wsRef.current = ws;
+    let keepAlive: ReturnType<typeof setInterval>;
 
     ws.onopen = () => {
       console.log("connected to " + webSocketUrl);
+      // 재연결된 경우 서버에 내 세션을 다시 등록한다
+      const { id, nickname } = store.getState().user;
+      if (id) {
+        ws.send(JSON.stringify({ event: 'login', memberId: id, nickname, data: '' }));
+      }
+      // 프록시의 유휴 연결 종료 방지 (서버는 test 이벤트를 그대로 되돌려준다)
+      keepAlive = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ event: 'test', data: '' }));
+      }, 30000);
     }
 
     ws.onclose = error => {
       console.log("disconnect from " + webSocketUrl);
       console.log(error);
+      clearInterval(keepAlive);
+      // 로그아웃하거나 연결이 끊기면 서버가 소켓을 닫으므로 다시 연결한다
+      setTimeout(connect, 1000);
     };
 
     ws.onerror = error => {
@@ -71,7 +75,7 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
           console.log('roomInfo있나 확인', info.room)
           console.log(info)
           // 매칭 성공했을 때 player의 p1은 나, p2는 상대방에 넣음
-          if (info.roomInfo.playerList[0].memberId === state.user.id ) {
+          if (info.roomInfo.playerList[0].memberId === store.getState().user.id ) {
             dispatch(playerActions.setP1(info.roomInfo.playerList[0]))
             dispatch(playerActions.setP2(info.roomInfo.playerList[1]))
           } else {
@@ -274,19 +278,24 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
       }
     }
 
-    send = (data: any) => {
-      if (ws && ws?.readyState === ws?.OPEN) {
-        ws.send(JSON.stringify(data));
-      } else {
-        setTimeout(() => {
-          if(send !== undefined) send(data);
-        }, 200)
-      }
-    }
   }
 
+  if (!wsRef.current) connect();
+
+  const value = useMemo(() => {
+    const send = (data: any) => {
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(data));
+      } else {
+        setTimeout(() => send(data), 200)
+      }
+    }
+    return { send };
+  }, []);
+
   return (
-    <WebSocketContext.Provider value={{ ws, send }}>
+    <WebSocketContext.Provider value={value}>
       {children}
     </WebSocketContext.Provider>
   );
