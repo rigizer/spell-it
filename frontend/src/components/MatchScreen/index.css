@@ -1,0 +1,47 @@
+/* 브라우저 막대를 뺀 실제로 보이는 영역 */
+.match-shell {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  overflow: clip; /* 화면 밖에 걸친 요소를 누를 때 안쪽이 스크롤되지 않도록 */
+  /* iPhone 은 가로 화면에서 글자를 마음대로 키운다 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 크기와 배율은 utils/stage.ts 에서 정한다 */
+.match-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--vw, 1vw) * 100);
+  height: calc(var(--vh, 1vh) * 100);
+  transform: var(--stage-transform, none);
+  transform-origin: 0 0;
+}
+
+/* 휴대폰과 태블릿의 대전 중에만 붙는다 (utils/matchScreen.ts) */
+.gesture-lock,
+.gesture-lock body {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.gesture-lock body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 대전 화면에서 나갈 때 묻는 창 */
+.gesture-lock .modalBg {
+  position: fixed;
+  height: auto;
+  bottom: 0;
+}
+.gesture-lock .modalBg button {
+  min-height: 44px;
+}

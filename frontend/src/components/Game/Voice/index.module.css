@@ -12,10 +12,28 @@
 
 	font-size: 0.9rem;
 	text-align: center;
+	word-break: keep-all;
+}
+
+/* 창이 작으면 카드를 가리므로 카드를 고르는 동안에는 확인 버튼 위의 빈자리로 옮긴다 */
+@media (max-width: 1599px), (max-height: 889px) {
+	.ready {
+		top: 6px;
+		right: 6px;
+		bottom: auto;
+		box-sizing: border-box;
+		max-width: calc(20vw - 12px);
+		padding: 6px 8px;
+		font-size: 0.8rem;
+	}
+	.ready .buttons {
+		margin-top: 4px;
+	}
 }
 
 .buttons {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: center;
 	gap: 8px;
 	margin-top: 8px;

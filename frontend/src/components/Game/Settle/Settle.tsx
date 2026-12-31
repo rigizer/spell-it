@@ -13,6 +13,7 @@ import player, { playerActions } from "@/store/player";
 import { settleActions } from "@/store/settle";
 import { gameActions } from "@/store/game";
 import Skills from "./Skills";
+import { MatchStage } from "@/components/MatchScreen";
 import { assetImage } from '@/utils/assets';
 import { attackDamage, comboBonusPercent } from '@/utils/damage';
 import { createTimers } from '@/utils/timers';
@@ -176,6 +177,7 @@ function Settle() {
  
         ></Skills>
       ) : (
+        <MatchStage>
         <div className="settle-bg">
           <div className="settle-top-itmes">
             <div className="first-hp-box">
@@ -241,6 +243,7 @@ function Settle() {
             </div>
           </div>
         </div>
+        </MatchStage>
       )}
     </>
   );
