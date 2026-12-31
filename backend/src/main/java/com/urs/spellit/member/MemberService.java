@@ -20,10 +20,14 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
 public class MemberService {
+    /** 닉네임 길이 제한에 맞는 7자리 (36진수) */
+    private static final long MAX_WITHDRAWN_SUFFIX = 78_364_164_096L;
+
     private final GameService gameService;
     private final MemberRepository memberRepository;
     private final DeckRepository deckRepository;
@@ -283,6 +287,20 @@ public class MemberService {
         } catch (DataIntegrityViolationException e) { // 같은 닉네임으로 동시에 바꿈
             throw duplicateNickname();
         }
+    }
+
+    /** 닉네임은 겹칠 수 없으므로 탈퇴한 회원마다 다른 값으로 바꿔, 쓰던 닉네임을 다른 사람이 쓸 수 있게 한다 */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void withdraw(long memberId) {
+        Member member = memberRepository.findWithLockById(memberId).orElseThrow();
+        String nickname = MemberRules.WITHDRAWN_PREFIX + Long.toString(memberId, 36);
+        // 이 규칙이 생기기 전에 누가 같은 닉네임을 정했으면 다른 값을 쓴다
+        while (memberRepository.existsByNicknameAndIdNot(nickname, memberId)) {
+            nickname = MemberRules.WITHDRAWN_PREFIX
+                    + Long.toString(ThreadLocalRandom.current().nextLong(MAX_WITHDRAWN_SUFFIX), 36);
+        }
+        member.changeNickname(nickname);
+        member.changeIsDeleted(true);
     }
 
     public static ApiException duplicateNickname() {

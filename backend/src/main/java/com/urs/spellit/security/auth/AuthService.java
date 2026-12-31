@@ -38,6 +38,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenProvider tokenProvider;
     private final TokenSessionService tokenSessionService;
+    private final MemberService memberService;
     private final GameService gameService;
     private final CardRepository cardRepository;
     private final DeckRepository deckRepository;
@@ -91,10 +92,8 @@ public class AuthService {
     public int withdrawal() {
         // 요청 본문이 아닌 로그인한 사용자를 기준으로 처리
         long memberId = SecurityUtil.getCurrentMemberId();
-        Member member = memberRepository.findWithLockById(memberId).orElseThrow();
-        member.changeNickname("null");
-        member.changeIsDeleted(true);
         tokenSessionService.close(memberId);
+        memberService.withdraw(memberId);
         return 200;
     }
 

@@ -137,6 +137,47 @@ class AccountApiTest extends SocketTestSupport {
 		assertThat(client.closeCode()).isEqualTo(4401);
 	}
 
+	/* ===== 탈퇴 ===== */
+
+	@Test
+	@DisplayName("여러 명이 탈퇴할 수 있고, 탈퇴한 회원은 로그인할 수 없다")
+	void manyMembersCanWithdraw() {
+		Set<String> nicknames = new HashSet<>();
+		for (int i = 0; i < 3; i++) {
+			Account account = signup();
+			assertThat(json(http("POST", "/auth/withdrawal", account.token(), "")).asInt()).isEqualTo(200);
+			assertThat(info(account.token())).isEqualTo(401);
+			assertThat(reissue(account.token(), account.refreshToken()).statusCode()).isEqualTo(401);
+			assertThat(http("POST", "/auth/login", null, account.credentials()).statusCode()).isEqualTo(401);
+			Member member = member(account.id());
+			assertThat(member.getIsDeleted()).isTrue();
+			assertThat(member.getNickname().length()).isLessThanOrEqualTo(10);
+			nicknames.add(member.getNickname());
+		}
+		assertThat(nicknames).hasSize(3).doesNotContain("null");
+	}
+
+	@Test
+	@DisplayName("다른 회원이 탈퇴한 회원의 닉네임을 먼저 쓰고 있어도 탈퇴할 수 있다")
+	void withdrawsEvenIfNicknameIsTaken() {
+		Account account = signup();
+		Member squatter = member(signup().id()); // 규칙이 생기기 전에 정한 닉네임
+		squatter.setNickname("탈퇴＃" + Long.toString(account.id(), 36).toUpperCase());
+		memberRepository.save(squatter);
+		json(http("POST", "/auth/withdrawal", account.token(), ""));
+		assertThat(member(account.id()).getNickname()).startsWith("탈퇴#");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"탈퇴#1a", " 탈퇴#1a", "탈퇴＃zz", "null", "NULL"})
+	@DisplayName("탈퇴한 회원에게 쓰는 닉네임은 쓸 수 없다")
+	void withdrawnNicknameIsReserved(String nickname) {
+		assertThat(signup("r" + unique() + "@test", "pw", nickname).statusCode()).isEqualTo(400);
+		Account account = signup();
+		assertThat(updateInfo(account, nickname, "").statusCode()).isEqualTo(400);
+		assertThat(json(http("POST", "/auth/signup/nickname", null, body("nickname", nickname))).asBoolean()).isFalse();
+	}
+
 	/* ===== 가입과 정보 변경 ===== */
 
 	static Stream<List<String>> invalidSignups() {
