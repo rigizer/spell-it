@@ -45,7 +45,7 @@ public class FriendWaitEntity {
     {
         for(FriendWaitEntity WaitFriend : friendWaitList)
         {
-            if(WaitFriend.getFriendId()==memberId)
+            if(WaitFriend.getFriendId().equals(memberId))
             {
                 return WaitFriend;
             }
