@@ -62,6 +62,10 @@ class GameClient implements WebSocket.Listener {
 		return message.path("info");
 	}
 
+	String nextType() {
+		return next().path("type").asString();
+	}
+
 	/** 대기열을 거쳤든 아니든 매칭된 방 정보를 돌려준다 */
 	JsonNode expectRoomAfterQueue() {
 		JsonNode message = next();

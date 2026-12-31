@@ -52,3 +52,10 @@ socket:
   auth-timeout: 10s   # 연결 후 이 시간 안에 auth 메시지를 보내야 한다
   ping-interval: 20s
   idle-timeout: 60s   # 핑에도 응답이 없으면 끊어진 것으로 본다
+
+# 음성 채팅 중계 서버(coturn). TURN_SECRET 은 coturn 의 static-auth-secret 과 같은 값이며, 비어 있으면 비활성화
+voice:
+  turn:
+    secret: ${TURN_SECRET:}
+    host: ${TURN_HOST:}   # 비어 있으면 접속한 사이트와 같은 호스트
+    port: ${TURN_PORT:3478}
