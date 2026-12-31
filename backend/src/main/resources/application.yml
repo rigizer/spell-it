@@ -14,6 +14,7 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
   jpa:
+    open-in-view: false # 응답을 만드는 동안 DB 연결을 잡고 있지 않는다
     hibernate:
       ddl-auto: update
     properties:

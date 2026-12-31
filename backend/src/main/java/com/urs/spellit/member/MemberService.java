@@ -65,15 +65,14 @@ public class MemberService {
                 .map(DeckEntity::getCard).collect(Collectors.toList());
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public GameCharacterEntity setMyCharacter(GameCharacterEntity gameCharacterEntity) {
         Long id = gameCharacterEntity.getId();
         GameCharacterEntity gameCharacter = id == null ? null : gameService.getCharacter(id); //캐릭터ID에 대응하는 개체 (ex. 곽춘배)
         if (gameCharacter == null) {
             throw ApiException.badRequest("INVALID_CHARACTER", "존재하지 않는 캐릭터입니다.");
         }
-        Member member = memberRepository.findById(SecurityUtil.getCurrentMemberId()).orElseThrow();
-        member.changeGameCharacter(gameCharacter);
-        memberRepository.save(member);
+        memberRepository.findById(SecurityUtil.getCurrentMemberId()).orElseThrow().changeGameCharacter(gameCharacter);
         return gameCharacter; //곽춘배 반환
     }
 
@@ -119,6 +118,7 @@ public class MemberService {
     }
 
     //친구 요청을 하는 입장
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public FriendWaitResponseDto addFriendWait(FriendWaitRequestDto friendWaitRequestDto) {
         Member me=memberRepository.findById(SecurityUtil.getCurrentMemberId()).get(); //나
         Long friendId=friendWaitRequestDto.getFriendId(); //친구Id
@@ -154,6 +154,7 @@ public class MemberService {
     }
 
     //친구 수락을 하는 입장 (전제: 나의 친구대기창에 상대가 있음)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<FriendResponseDto> addFriend(FriendRequestDto friendRequestDto)
     {
         Long myId=SecurityUtil.getCurrentMemberId(); // 1
@@ -236,6 +237,7 @@ public class MemberService {
         return friendWaitRepository.existsByMyIdAndFriendId(otherId, memberId);
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Boolean deleteFriend(Long friendId)
     {
         Long myId=SecurityUtil.getCurrentMemberId();
