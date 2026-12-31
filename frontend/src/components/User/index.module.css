@@ -57,10 +57,12 @@
   padding: 4px;
   border-radius: 50%;
   border: 1px solid rgb(0, 0, 0);
+  transition: .2s all;
+}
+.characterChangerBtn {
   position: absolute;
   bottom: 8%;
   right: 15%;
-  transition: .2s all;
 }
 .activate:hover {
   background-color: rgb(69, 51, 129);
@@ -100,7 +102,9 @@
 
 .bg {
   background-image: url('../../assets/ui/user-bg.webp');
-  height: 100vh;
+  background-position: center;
+  background-size: cover;
+  height: var(--screen-height);
   width: 100vw;
   display: flex;
   justify-content: space-between;
@@ -108,11 +112,11 @@
 
 .cardItems {
   background-color: rgba(47, 55, 75, 0.8);
-  height: 100vh;
+  height: var(--screen-height);
   width: 75vw;
   display: grid;
   grid-template-rows: repeat(auto-fill, minmax(400px, auto));
-  grid-template-columns: repeat(auto-fill, minmax(300px, auto));
+  grid-template-columns: repeat(auto-fill, minmax(312px, auto));
   align-items: center;
   justify-items: center;
   /* display: flex;
@@ -122,7 +126,7 @@
   /* align-items: center; */
 }
 .cardsContainer {
-  height: 100vh;
+  height: var(--screen-height);
   width: 75vw;
   text-align: center;
 }
@@ -131,8 +135,9 @@
 }
 
 .characterItems {
+  box-sizing: border-box;
   background-color: rgba(47, 55, 75, 0.8);
-  height: 100vh;
+  height: var(--screen-height);
   width: 75vw;
   display: flex;
   flex-direction: row;
@@ -141,13 +146,13 @@
 }
 .characterDiv {
   cursor: pointer;
-  width: 350px;
+  width: min(350px, 25vw);
   display: flex;
   justify-content: center;
   align-items: center;
 }
 .characterImg{
-  height: 60vh;
+  height: min(60vh, 34vw); /* 창이 좁아도 셋이 겹치지 않는다 */
   transition: 0.2s all;
 }
 .characterImg:hover {
@@ -158,7 +163,7 @@
 }
 
 .cardcselectcontainer{
-  height: 100vh;
+  height: var(--screen-height);
   width: 25vw;
   display: flex;
   justify-content: center;
@@ -183,6 +188,7 @@
 .myDeck{
   position:absolute;
   font-size: 28px;
+  white-space: nowrap;
   left: 50%;
   transform: translate(-50%, -50%);
 }
@@ -223,6 +229,7 @@
   border-radius: 5px;
   width: 270px;
   height: 355px;
+  pointer-events: none;
   left: -290px;
   top: -350px;
   z-index: 10;
@@ -313,4 +320,417 @@
 
 .selectedCardtitle{
   align-items: center;
+}
+
+/* ----- 터치 화면: 캐릭터를 누르면 나오는 소개 ----- */
+.characterPanel {
+  position: relative;
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  align-self: start;
+  justify-self: center;
+  width: min(640px, 100%);
+  border: 1px solid white;
+  border-radius: 5px;
+  line-height: 1.35;
+}
+.characterPanel .characterInfoDiv {
+  padding: 14px 16px 74px;
+}
+.characterSelectBtn {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(240px, calc(100% - 32px));
+  height: 48px;
+  border: 1px solid white;
+  border-radius: 24px;
+  color: white;
+  background-color: #4572a5;
+  font: inherit;
+  touch-action: manipulation;
+}
+.characterSelectBtn:disabled {
+  color: #dddddd;
+  background-color: rgba(47, 55, 75, 0.8);
+}
+
+@media (hover: none) {
+  /* 손가락으로 누른 뒤 강조된 모양이 남지 않게 한다 */
+  .homeBtn:hover {
+    border: 1px solid #ffffff;
+    background-color: #ffffff15;
+  }
+  .activate:hover {
+    background-color: rgba(47, 40, 77, 1);
+  }
+  .selectedCardBtnBox:hover {
+    border: 1px solid transparent;
+  }
+  .selectedCardBtnBox.selectedCardBtnBox:hover {
+    color: inherit;
+    background-color: transparent;
+  }
+  .characterImg:hover {
+    filter: none;
+  }
+  .characterItems {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(max-content, 1fr) minmax(max-content, 1fr); /* 남으면 가운데, 모자라면 스크롤 */
+    align-items: end;
+    gap: 20px 0;
+    padding: 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .characterDiv {
+    width: auto;
+  }
+  .characterImg {
+    height: min(50vh, 27vw);
+  }
+}
+
+@media (pointer: coarse) {
+  .homeBtn {
+    width: 48px;
+    height: 48px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    right: calc(10px + env(safe-area-inset-right));
+    background-color: rgba(47, 55, 75, 0.85);
+    touch-action: manipulation;
+  }
+  .homeBtn.homeBtn:hover {
+    background-color: rgba(47, 55, 75, 0.85);
+  }
+  .characterMode .myDeckSettingBtn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    bottom: -25px;
+    right: 4px;
+  }
+  .characterMode .cardChangerImg {
+    position: static;
+  }
+  .selectedCardBtnBox {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+  }
+  .selectedCards {
+    height: auto;
+    min-height: 40vh;
+  }
+  .myDeckContainer {
+    height: auto;
+    min-height: calc(40vh - 70px);
+  }
+  .cardItems {
+    grid-template-rows: none;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    align-content: start;
+    box-sizing: border-box;
+    padding-bottom: 60px;
+    overflow-x: hidden;
+  }
+}
+
+@media (max-width: 1279px) {
+  .myDeck {
+    font-size: 22px;
+  }
+}
+/* 창이 낮으면 덱 다섯 줄이 상자 밖으로 나가므로 내용에 맞춰 늘린다 */
+@media (max-height: 760px) {
+  .selectedCards,
+  .myDeckContainer {
+    height: auto;
+  }
+  .selectedCards {
+    padding-bottom: 6px;
+  }
+}
+/* 카드도 화면에 맞춰 줄어든다 (Card.css) */
+@media (max-width: 1100px), (max-height: 640px), (hover: none) {
+  .cardContainer {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 312px;
+  }
+}
+
+/* ----- 세로 화면: 위에 초상화와 덱, 아래에 목록 ----- */
+@media (orientation: portrait) and (max-width: 1100px), (orientation: landscape) and (max-height: 640px), (orientation: landscape) and (max-width: 900px) {
+  .characterItems > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .characterDiv {
+    width: auto;
+  }
+  .myDeckTittle .myDeckSettingBtn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    bottom: 0;
+    right: 4px;
+  }
+  .myDeckTittle .cardChangerImg {
+    position: static;
+  }
+}
+@media (orientation: portrait) and (max-width: 1100px) {
+  .bg {
+    box-sizing: border-box;
+    flex-direction: column;
+    justify-content: flex-start;
+    width: 100%;
+    padding-top: env(safe-area-inset-top);
+  }
+  .sidebar {
+    order: -1;
+    flex: none;
+    box-sizing: border-box;
+    flex-direction: row;
+    gap: 10px;
+    width: 100%;
+    padding: 10px;
+  }
+  .sidebar > div:last-child {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: auto;
+  }
+  .selectedCharacter,
+  .characterPort {
+    width: clamp(56px, 18vw, 170px);
+  }
+  .selectedCards {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+  .selectedCards > br {
+    display: none;
+  }
+  .selectedCards > hr {
+    margin: 0;
+  }
+  .myDeckTittle {
+    height: 44px;
+  }
+  .myDeck {
+    top: 50%;
+    font-size: 22px;
+    white-space: nowrap;
+  }
+  .myDeckContainer {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: auto;
+    min-height: 74px;
+  }
+  .selectedCardBtnBox {
+    min-height: 72px;
+    padding: 6px 0;
+  }
+  .selectedCardBtn {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 0 2px;
+  }
+  .selectedCardtitle {
+    font-size: 12px;
+    text-align: center;
+    word-break: keep-all;
+  }
+  .cardsContainer,
+  .characterArea {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: auto;
+  }
+  .cardItems,
+  .characterItems {
+    width: 100%;
+    height: 100%;
+  }
+  .cardItems {
+    box-sizing: border-box;
+    grid-template-rows: none;
+    grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr));
+    align-content: start;
+    padding: 6px 6px 70px;
+    overflow-x: hidden;
+  }
+  .cardContainer {
+    padding: 8px;
+  }
+  .characterImg {
+    height: min(60vh, 38vw);
+  }
+  .characterItems {
+    padding-bottom: 74px;
+  }
+}
+@media (orientation: portrait) and (min-width: 600px) and (max-width: 1100px) {
+  .cardItems {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+  .selectedCardtitle {
+    font-size: 16px;
+  }
+  .selectedCardBtnBox {
+    min-height: 90px;
+  }
+  .myDeckContainer {
+    align-items: center;
+    min-height: 110px;
+  }
+}
+/* 초상화 위에 겹치면 얼굴을 다 가리므로 버튼을 초상화 아래에 둔다 */
+@media (orientation: portrait) and (max-width: 599px) {
+  .characterChangerBtn {
+    position: static;
+    margin: 6px auto 0;
+  }
+  .characterChangerImg {
+    width: 44px;
+  }
+  .sidebar {
+    align-items: flex-start;
+  }
+}
+
+/* ----- 휴대폰 가로: 오른쪽에 좁은 덱, 나머지는 목록 ----- */
+@media (orientation: landscape) and (max-height: 640px), (orientation: landscape) and (max-width: 900px) {
+  .bg {
+    box-sizing: border-box;
+    width: 100%;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .sidebar {
+    order: 1;
+    flex: none;
+    box-sizing: border-box;
+    justify-content: flex-start;
+    gap: 6px;
+    width: clamp(180px, 26vw, 260px);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar {
+    display: none;
+  }
+  .sidebar > div:last-child {
+    flex: 1;
+    width: 100%;
+    height: auto;
+  }
+  .selectedCharacter,
+  .characterkBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: auto;
+  }
+  .characterPort {
+    width: 58px;
+  }
+  .characterChangerBtn {
+    position: static;
+  }
+  .characterChangerImg {
+    width: 44px;
+  }
+  .selectedCards {
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+  .selectedCards > br {
+    display: none;
+  }
+  .selectedCards > hr {
+    margin: 0;
+  }
+  .myDeckTittle {
+    height: 44px;
+  }
+  .deckMode .myDeckTittle {
+    height: 26px;
+  }
+  .deckMode .myDeckTittle .myDeckSettingBtn {
+    display: none;
+  }
+  .myDeck {
+    top: 50%;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .myDeckContainer {
+    justify-content: flex-start;
+    height: auto;
+    min-height: 0;
+  }
+  .selectedCardBtnBox {
+    min-height: 44px;
+  }
+  .characterMode .selectedCardBtnBox {
+    min-height: 34px;
+  }
+  .selectedCardBtn {
+    padding: 0 0.7rem;
+  }
+  .cardsContainer,
+  .characterArea {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .cardItems,
+  .characterItems {
+    width: 100%;
+  }
+  .cardItems {
+    box-sizing: border-box;
+    grid-template-rows: none;
+    grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr));
+    align-content: start;
+    padding: 4px 6px 64px;
+    overflow-x: hidden;
+  }
+  .cardContainer {
+    padding: 8px;
+  }
+  .characterItems {
+    gap: 12px 0;
+    padding: 10px 10px 64px;
+  }
+  .characterImg {
+    height: min(80vh, 24vw);
+  }
+  /* 오른쪽 아래에는 덱이 있다 */
+  .homeBtn {
+    right: auto;
+    left: calc(10px + env(safe-area-inset-left));
+  }
+}
+/* 소개가 아래에 함께 보이도록 줄인다 */
+@media (hover: none) and (orientation: landscape) and (max-height: 640px) {
+  .characterImg {
+    height: min(46vh, 22vw);
+  }
 }
