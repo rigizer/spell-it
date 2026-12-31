@@ -59,6 +59,8 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 
 	// 화면을 누를 때마다 한 번씩 보내는 이벤트. 다시 접속해도 이어서 센다
 	private final KeyedRateLimiter<Long> lobbyLimiter = new KeyedRateLimiter<>(30, 1, 10_000, System::nanoTime);
+	// 접속할 때마다 친구들에게 알리는 작업이 한 줄로 쌓이므로, 접속을 반복해 다른 게임의 결과까지 늦추지 못하게 한다
+	private final KeyedRateLimiter<Long> connectLimiter = new KeyedRateLimiter<>(30, 1, 10_000, System::nanoTime);
 	private final Map<String, SocketConnection> connections = new ConcurrentHashMap<>(); // 인증 전 소켓 포함
 	private final ScheduledExecutorService scheduler =
 			Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("socket-check").daemon().factory());
@@ -142,6 +144,10 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 			return;
 		}
 		boolean first = !connection.isAuthenticated();
+		if (first && !connectLimiter.tryAcquire(member.memberId())) {
+			close(connection, CloseStatus.SERVICE_OVERLOAD); // 화면은 간격을 늘리며 다시 연결한다
+			return;
+		}
 		connection.authenticate(member.memberId(), member.nickname(), member.expiresAt());
 		connection.send(SocketMessages.of("authenticated", Map.of("memberId", member.memberId())));
 		if (!first) return;

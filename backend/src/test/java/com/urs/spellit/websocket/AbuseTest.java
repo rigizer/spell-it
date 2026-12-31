@@ -140,4 +140,20 @@ class AbuseTest extends SocketTestSupport {
 		}
 		assertThat(delivered).isBetween(20, 40);
 	}
+
+	@Test
+	@DisplayName("한 회원이 접속을 끝없이 되풀이하면 잠시 막고, 다른 회원은 그대로 접속한다")
+	void limitsReconnects() {
+		Account account = signup();
+		for (int i = 0; i < 15; i++) login(account).close(); // 새로고침 등 정상적인 재접속
+		int refused = 0;
+		for (int i = 0; i < 30; i++) {
+			GameClient client = open(account.id());
+			client.auth(account.token());
+			client.send("logout", "");
+			if (client.closeCode() == 1013) refused++;
+		}
+		assertThat(refused).isPositive();
+		login();
+	}
 }
