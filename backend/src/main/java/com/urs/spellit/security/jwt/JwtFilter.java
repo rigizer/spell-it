@@ -1,7 +1,7 @@
 package com.urs.spellit.security.jwt;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -18,7 +18,7 @@ public class JwtFilter extends OncePerRequestFilter {
     public static final String AUTHORIZATION_HEADER = "Authorization";
     public static final String BEARER_PREFIX = "Bearer ";
 
-    private final TokenProvider tokenProvider;
+    private final AccessTokenService accessTokenService;
 
     // 실제 필터링 로직은 doFilterInternal 에 들어감
     // JWT 토큰의 인증 정보를 현재 쓰레드의 SecurityContext 에 저장하는 역할 수행
@@ -28,12 +28,14 @@ public class JwtFilter extends OncePerRequestFilter {
         // 1. Request Header 에서 토큰을 꺼냄
         String jwt = resolveToken(request);
 
-        // 2. validateToken 으로 토큰 유효성 검사
-        // 정상 토큰이면 해당 토큰으로 Authentication 을 가져와서 SecurityContext 에 저장
-        if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
+        // 2. 토큰 유효성 검사 (만료, 로그아웃, 탈퇴 포함)
+        // 정상 토큰이면 해당 토큰의 Authentication 을 SecurityContext 에 저장
+        if (StringUtils.hasText(jwt)) {
             try {
-                Authentication authentication = tokenProvider.getAuthentication(jwt);
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                accessTokenService.authenticate(jwt).ifPresent(member ->
+                        SecurityContextHolder.getContext().setAuthentication(member.authentication()));
+            } catch (DataAccessException e) {
+                throw e;
             } catch (RuntimeException e) {
                 // 권한 정보가 없는 토큰 (Refresh Token 을 Access Token 자리에 보낸 경우 등)
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

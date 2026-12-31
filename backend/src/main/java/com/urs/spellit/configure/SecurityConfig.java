@@ -1,9 +1,9 @@
 package com.urs.spellit.configure;
 
+import com.urs.spellit.security.jwt.AccessTokenService;
 import com.urs.spellit.security.jwt.JwtAccessDeniedHandler;
 import com.urs.spellit.security.jwt.JwtAuthenticationEntryPoint;
 import com.urs.spellit.security.jwt.JwtFilter;
-import com.urs.spellit.security.jwt.TokenProvider;
 import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -20,7 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Configuration
 @RequiredArgsConstructor
 public class SecurityConfig {
-    private final TokenProvider tokenProvider;
+    private final AccessTokenService accessTokenService;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
 
@@ -60,7 +60,7 @@ public class SecurityConfig {
                 .anyRequest().authenticated())   // 나머지 API 는 전부 인증 필요
 
             // 토큰의 인증 정보를 SecurityContext 에 저장하는 필터
-            .addFilterBefore(new JwtFilter(tokenProvider), UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(new JwtFilter(accessTokenService), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
