@@ -20,7 +20,6 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/member")
 @RequiredArgsConstructor
-@CrossOrigin("*")
 public class MemberController {
     private Logger log = LoggerFactory.getLogger(MemberController.class);
 
