@@ -1,0 +1,60 @@
+name: spell-it
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      # 라즈베리파이 메모리 절약
+      - --performance-schema=OFF
+    environment:
+      MYSQL_DATABASE: spellit
+      MYSQL_USER: spellit
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env 에 DB_PASSWORD 가 필요합니다}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env 에 DB_ROOT_PASSWORD 가 필요합니다}
+      TZ: Asia/Seoul
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # 초기화용 임시 서버(소켓 전용)를 정상으로 오인하지 않도록 TCP 로 확인
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --protocol=tcp -uspellit -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  backend:
+    image: ghcr.io/rigizer/spell-it-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/spellit?useSSL=false&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=utf-8&serverTimezone=UTC
+      DB_USERNAME: spellit
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?.env 에 JWT_SECRET 이 필요합니다}
+      # 같은 서버의 다른 서비스를 위해 힙 상한을 고정
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      OPENVIDU_URL: ${OPENVIDU_URL:-}
+      OPENVIDU_SECRET: ${OPENVIDU_SECRET:-}
+    logging: *logging
+
+  frontend:
+    image: ghcr.io/rigizer/spell-it-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${HOST_PORT:-18080}:80"
+    logging: *logging
+
+volumes:
+  db-data:
