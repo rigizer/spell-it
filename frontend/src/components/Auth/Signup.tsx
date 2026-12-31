@@ -6,6 +6,7 @@ import { userActions } from '@/store/user'
 
 import './Login.css'
 import API from "@/utils/API"
+import { apiErrorMessage } from "@/utils/apiError"
 import Logo from '../../assets/ui/logo.png'
 
 
@@ -81,7 +82,7 @@ const Signup = () => {
     } else {
       setSignUpAvailable(false);
     }
-  }, [email, password, passwordConfirm, nickname])
+  }, [emailAbailablity, isPasswordConfirm, nickname])
 
 
 
@@ -122,6 +123,7 @@ const Signup = () => {
       navigate('/login');
     }).catch((err) => {
       console.log(err)
+      alert(apiErrorMessage(err, '가입하지 못했습니다. 잠시 후 다시 시도해 주세요.'))
     })
     
   };

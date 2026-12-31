@@ -6,6 +6,7 @@ import { userActions } from "@/store/user";
 import { friendsActions } from "@/store/friends";
 import { MusicContext, Sound } from '@/store/music';
 import API from "@/utils/API";
+import { apiErrorMessage } from "@/utils/apiError";
 import { saveTokens } from "@/utils/auth";
 import "./Login.css";
 import { UserEntityType } from "@/utils/Types";
@@ -112,7 +113,10 @@ const Login = () => {
           });
       })
       .catch((err) => {
-        alert("아이디와 비밀번호를 확인해주세요");
+        // 401 이면 본문이 없다. 여러 번 틀려 제한되었으면 서버가 이유를 알려준다
+        alert(apiErrorMessage(err, err.response?.status === 429
+          ? "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요."
+          : "아이디와 비밀번호를 확인해주세요"));
         console.log(err);
       });
   };
