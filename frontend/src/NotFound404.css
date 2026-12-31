@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: row;
   width: 100vw;
-  height: 100vh;
+  height: var(--screen-height);
   overflow: hidden;
 }
 .not-found-character {
@@ -27,9 +27,53 @@
   font-size: 40px;
 }
 .not-found-bubble-small {
+  color: inherit;
+  text-decoration: none;
   font-size: 20px;
 }
 .not-found-bubble-small:hover {
   color: #956495;
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .not-found-bubble-small {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: 44px;
+    padding: 12px 6px;
+  }
+}
+@media (max-width: 1100px), (max-height: 640px) {
+  .not-found-bubble {
+    top: calc(8vh + env(safe-area-inset-top));
+    left: calc(6vw + env(safe-area-inset-left));
+    z-index: 1;
+  }
+  .not-found-bubble br {
+    display: none;
+  }
+  .not-found-bubble-large {
+    font-size: min(80px, 9vw);
+  }
+  .not-found-bubble-medium {
+    margin: 0.8em 0 1em;
+    font-size: min(40px, 4.8vw);
+  }
+  .not-found-character {
+    transform: translate(8%, 18%);
+  }
+  .not-found-character img {
+    display: block;
+    width: auto;
+    height: min(72vh, 110vw);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .not-found-bubble-large {
+    font-size: 6vw;
+  }
+  .not-found-bubble-medium {
+    font-size: 3.2vw;
+  }
 }

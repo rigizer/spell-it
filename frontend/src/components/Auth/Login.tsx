@@ -8,6 +8,7 @@ import { MusicContext, Sound } from '@/store/music';
 import API from "@/utils/API";
 import { apiErrorMessage } from "@/utils/apiError";
 import { saveTokens } from "@/utils/auth";
+import { useVisibleArea } from "@/utils/visibleArea";
 import "./Login.css";
 import { UserEntityType } from "@/utils/Types";
 import { authActions } from "@/store/auth";
@@ -25,6 +26,8 @@ const Login = () => {
   const { login, loginOpt } = Sound();
 
 
+
+  useVisibleArea();
 
   // 애니메이션용
   const [ani, setAni] = useState(false);
@@ -136,7 +139,7 @@ const Login = () => {
 
   return (
     // <div className="bigcontainer">
-    <div className="auth-bg">
+    <div className="auth-bg visible-area">
       <div className={ani ? "holedown" : ""}></div>
       <div className="login-box">
         <img src={Logo} alt="logo" className="loginLogo"/>
@@ -144,12 +147,15 @@ const Login = () => {
         <form action="submit" className="login-form" onSubmit={submitHandler}>
           <div className="signupRow">
             <div>
-              <label htmlFor="">ID</label>
+              <label htmlFor="login-id">ID</label>
             </div>
             <div>
               <input
+                id="login-id"
                 className="loginInput"
                 type="email"
+                autoComplete="username"
+                autoCapitalize="none"
                 onChange={idChangeHandler}
               />
             </div>
@@ -157,12 +163,15 @@ const Login = () => {
 
           <div className="signupRow">
             <div>
-              <label htmlFor="">PW</label>
+              <label htmlFor="login-pw">PW</label>
             </div>
             <div>
               <input
+                id="login-pw"
                 className="loginInput"
                 type="password"
+                autoComplete="current-password"
+                enterKeyHint="go"
                 onChange={pwChangeHandler}
               />
             </div>
@@ -174,7 +183,7 @@ const Login = () => {
           </div>
         </form>
         {/* <img src={kakao} alt="kakao" className="mouse-hover" onClick={onKakao}/> */}
-        <button onClick={toSignup} className="signupBtn">
+        <button type="button" onClick={toSignup} className="signupBtn">
           SIGN UP
         </button>
       </div>

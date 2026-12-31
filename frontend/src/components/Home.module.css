@@ -41,3 +41,29 @@ Canvas {
     transform: scale(25);
   }
 }
+
+.home {
+	width: 100%;
+	height: var(--screen-height);
+}
+.menu button {
+	position: absolute;
+	top: 20px;
+	left: 20px;
+	z-index: 1;
+	width: 160px;
+	height: 44px;
+	border: 1px solid white;
+	border-radius: 22px;
+	color: white;
+	background-color: #2f374b;
+	font: inherit;
+}
+.menu button:not(:focus-visible) {
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+}

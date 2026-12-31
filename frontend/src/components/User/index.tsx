@@ -15,6 +15,9 @@ import characterChangerImg from '@/assets/ui/characterChanges.png'
 import deckChangerImg from '@/assets/ui/cardChanges.png'
 import { useNavigate, useParams } from "react-router";
 import { assetImage } from '@/utils/assets';
+import { isTouched, pressable } from '@/utils/pointer';
+import CardView from './CardView';
+import '@/components/Modules/Lobby.css';
 
 interface CardType {
   attribute: number;
@@ -136,10 +139,20 @@ const User = () => {
   };
   
   // 선택한 카드 삭제
-  const removeCard = (event: React.MouseEvent<HTMLDivElement>, index: number) => {
-    if (mode) return;
+  const removeCard = (index: number) => {
     dispatch(userActions.removeCard(index));
     navigator.vibrate?.(200);
+  };
+
+  // 터치 화면에서는 카드를 눌러 먼저 읽어 보고, 덱에 넣거나 빼는 것은 버튼으로 한다
+  const [viewedCard, setViewedCard] = useState<CardType | null>(null);
+  const viewedCardAction = () => {
+    if (!viewedCard) return;
+    const index = deck.findIndex(({ id }) => id === viewedCard.id);
+    const close = () => setViewedCard(null);
+    if (index >= 0) return { label: '덱에서 빼기', onClick: () => { removeCard(index); close(); } };
+    if (deck.length >= 5) return { label: '덱이 가득 찼어요' };
+    return { label: '덱에 넣기', onClick: () => { selectCard(viewedCard); close(); } };
   };
 
   const [mode, setMode] = useState<boolean>(false);
@@ -167,12 +180,12 @@ const User = () => {
   const { buttonClick, buttonClickOpt } = Sound();
 
   return (
-    <div className={`${style.bg}`}>
-      <button type="button" className={`${style.btn} ${style.homeBtn}`} onClick={()=>{toHome(); buttonClick();}}>
-        <img src={homeBtnImg} alt="home"></img>
+    <div className={`${style.bg} ${mode ? style.characterMode : style.deckMode}`}>
+      <button type="button" aria-label="홈" className={`${style.btn} ${style.homeBtn}`} onClick={()=>{toHome(); buttonClick();}}>
+        <img src={homeBtnImg} alt=""></img>
       </button>      {/* { !mode &&  <Cards cards={cards} selectCard={selectCard}/>} */}
       { !mode && <div className={`${style.cardsContainer}`}>
-        <Cards cards={cards} selectCard={selectCard}/>
+        <Cards cards={cards} selectCard={selectCard} viewCard={setViewedCard}/>
       </div>}
 
       <div className={`${style.sidebar}`}>
@@ -184,8 +197,10 @@ const User = () => {
               src={assetImage(`character/${character?.englishName}_portrait.png`)}
               alt="portrait"
             />}
-            {character && <img className={`${style.characterChangerImg} ${!mode ? style.activate : null}`} src={characterChangerImg} alt="캐릭터변경"
-                onClick={toCharacterChange}></img>}
+            {character && <button type="button" className={`plain-btn ${style.characterChangerBtn}`} disabled={mode} aria-label="캐릭터 변경"
+                onClick={toCharacterChange}>
+                <img className={`${style.characterChangerImg} ${!mode ? style.activate : null}`} src={characterChangerImg} alt=""></img>
+              </button>}
               </div>
           </div>
 
@@ -198,11 +213,10 @@ const User = () => {
               <div className={`${style.myDeck}`}>
                 My Deck
               </div>
-              <button className={`${style.deckBtn} ${style.myDeckSettingBtn}`} disabled={!mode}>
+              <button className={`${style.deckBtn} ${style.myDeckSettingBtn}`} disabled={!mode} aria-label="덱 변경" onClick={switchHandler}>
                 <img 
                   className={`${style.cardChangerImg} ${mode ? style.activate : null}`} 
-                  src={deckChangerImg} alt="덱변경"
-                  onClick={switchHandler}
+                  src={deckChangerImg} alt=""
                 />
               </button>
             </div>
@@ -210,17 +224,15 @@ const User = () => {
             <hr />
             <div className={`${style.myDeckContainer}`}>
             {deck.map((item: CardType, index: number) => (
-              <div className={`${style.selectedCardBtnBox} 
+              <div key={index} className={`${style.selectedCardBtnBox} 
               ${!mode ? style[numToAtt[item.attribute]] : null} 
               ${!mode ? style.pointer : null}`}
-              onClick={(event) => removeCard(event, index)}>
+              {...(!mode && pressable(() => isTouched() ? setViewedCard(item) : removeCard(index)))}>
                 <div className={`${style.selectedCardBtn}`}>
                   <div className={`${style.selectedCardBtnImg}`}>
-                    <img src={assetImage(`effect/${item.code}.png`)} alt="icon" />
+                    <img src={assetImage(`effect/${item.code}.png`)} alt="" />
                   </div>
-                  <div className={`${style.selectedCardtitle}`}
-                    key={index}
-                  >{item.title}</div>
+                  <div className={`${style.selectedCardtitle}`}>{item.title}</div>
                 </div>
               </div>
             ))}
@@ -228,9 +240,10 @@ const User = () => {
           </div>
         </div>
       </div>
-      { mode && <div className={`${style.items}`}>
+      { mode && <div className={`${style.characterArea}`}>
         <Characters characters={characters} selectCharacter={selectCharacter}/>
       </div>}
+      {viewedCard && <CardView card={viewedCard} action={viewedCardAction()} onClose={() => setViewedCard(null)} />}
     </div>
   )
 }

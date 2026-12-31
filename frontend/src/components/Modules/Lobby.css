@@ -1,0 +1,130 @@
+/*
+ * 로비 화면(대전 밖) 공통.
+ * 화면 크기 조건은 로비의 모든 CSS 가 같은 값을 쓴다.
+ *   세로: (orientation: portrait) and (max-width: 1100px)
+ *   낮거나 좁은 가로(휴대폰, 작은 창): (orientation: landscape) and (max-height: 640px), (orientation: landscape) and (max-width: 900px)
+ * 배치는 PC 의 작은 창도 같이 쓰도록 크기로만 정하고, pointer/hover 조건은 누르는 크기와 눌린 모양에만 쓴다.
+ */
+:root {
+  --screen-height: 100vh;
+}
+/* 주소창을 뺀 실제 높이 */
+@supports (height: 100dvh) {
+  :root {
+    --screen-height: 100dvh;
+  }
+}
+
+:where(.plain-btn) { /* 각 화면의 스타일이 항상 우선한다 */
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+:where(.plain-btn img) {
+  display: block;
+}
+
+/* 화상 키보드가 뜨면 utils/visibleArea.ts 가 정한 보이는 영역만 차지한다 */
+.visible-area {
+  position: fixed;
+  top: var(--visible-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--visible-height, var(--screen-height));
+}
+
+.sound-btn {
+  position: absolute;
+  bottom: 25px;
+  right: 20px;
+}
+.sound-btn img {
+  height: 32px;
+}
+
+/* 액자 모양 테두리. 그림은 비율이 정해져 있어 좁은 화면에서는 선으로 그린다 */
+.lobby-frame::before,
+.lobby-frame::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  display: none;
+}
+.lobby-frame::before {
+  inset: 9px;
+  border: 1px solid white;
+}
+.lobby-frame::after {
+  inset: 5px;
+  background:
+    linear-gradient(white, white) center top / 88% 1px,
+    linear-gradient(white, white) center bottom / 88% 1px,
+    linear-gradient(white, white) left center / 1px 84%,
+    linear-gradient(white, white) right center / 1px 84%;
+  background-repeat: no-repeat;
+}
+
+@media (pointer: coarse) {
+  .plain-btn,
+  .lobby-modal button {
+    touch-action: manipulation;
+  }
+  .sound-btn {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    right: calc(14px + env(safe-area-inset-right));
+    padding: 6px;
+  }
+  .lobby-modal button {
+    min-width: 88px;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+}
+
+/* 홈: 오른쪽 아래의 덱 버튼과 겹치면 소리 버튼을 비어 있는 오른쪽 위로 옮긴다 */
+@media (orientation: portrait), (max-height: 640px) {
+  .home-sound .sound-btn {
+    top: calc(14px + env(safe-area-inset-top));
+    bottom: auto;
+  }
+}
+
+@media (max-width: 600px), (max-height: 500px), (pointer: coarse) {
+  .lobby-modal {
+    display: flex;
+    box-sizing: border-box;
+    padding: 12px;
+    overflow-y: auto;
+  }
+  .lobby-modal > .lobby-frame {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    isolation: isolate; /* 테두리 그림(z-index: -1)이 창 뒤로 숨지 않게 한다 */
+    box-sizing: border-box;
+    flex: none;
+    width: min(500px, 100%);
+    margin: auto;
+  }
+}
+@media (max-width: 600px) {
+  .lobby-modal > .lobby-frame {
+    height: auto;
+    min-height: 230px;
+    padding: 28px 20px;
+  }
+  .lobby-frame > img {
+    display: none;
+  }
+  .lobby-frame::before,
+  .lobby-frame::after {
+    display: block;
+  }
+}

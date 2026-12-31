@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useEffect } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
+import { playEffect } from '@/utils/effectSound';
 
 
 interface Props {
@@ -21,7 +22,6 @@ const Tornado: React.FC<Props> = ({
 	handleIdx,
 	setIsStart
 }: Props) => {
-  const { size } = useThree();
   const sceneRef = useRef<Group>(null);
   const batchSystemRef = useRef<BatchedRenderer | null>(null);
 
@@ -39,7 +39,7 @@ const Tornado: React.FC<Props> = ({
 
       const loader = new QuarksLoader();
       loader.setCrossOrigin("");
-      loader.load("/models/skilljson/tripletornado.json", (obj) => {
+      loader.load("/models/skilljson/game/tripletornado.json", (obj) => {
         obj.traverse((child) => {
           if (child.type === "ParticleEmitter") {
             batchSystem.addSystem((child as any).system);
@@ -53,7 +53,7 @@ const Tornado: React.FC<Props> = ({
         }
       });
     }
-  }, [size]);
+  }, []);
 
   // scene 애니메이션
   useFrame((state, delta) => {
@@ -78,8 +78,7 @@ const Tornado: React.FC<Props> = ({
   useEffect(() => {
     let tornado: HTMLAudioElement | null = null;
     if (isSpell) {
-      tornado = new Audio("/bgm/tornado.mp3");
-      tornado.play();
+      tornado = playEffect("/bgm/tornado.mp3");
     }
     return () => {
       if (tornado) {

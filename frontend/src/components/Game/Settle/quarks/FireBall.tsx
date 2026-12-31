@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
+import type { ParticleEmitter, ParticleSystem } from "three.quarks";
 import { createTimers } from '@/utils/timers';
+import { playEffect } from '@/utils/effectSound';
 
 
 interface Props {
@@ -12,6 +14,8 @@ interface Props {
   turn: boolean;
 	handleIdx:()=> void
 	setIsStart:(item:boolean)=> void
+  file: string;
+  hasMuzzle?: boolean; // 쏠 때마다 손끝에서 불꽃이 튄다
 }
 
 const FireBall: React.FC<Props> = ({
@@ -20,11 +24,13 @@ const FireBall: React.FC<Props> = ({
   selectCamera,
   turn,
 	handleIdx,
-	setIsStart
+	setIsStart,
+  file,
+  hasMuzzle,
 }: Props) => {
-  const { size } = useThree();
   const sceneRef = useRef<Group>(null);
   const batchSystemRef = useRef<BatchedRenderer | null>(null);
+  const muzzle = useRef<ParticleSystem[]>([]);
 
 
 
@@ -39,7 +45,7 @@ const FireBall: React.FC<Props> = ({
 
       const loader = new QuarksLoader();
       loader.setCrossOrigin("");
-      loader.load("/models/skilljson/fireball.json", (obj) => {
+      loader.load(`/models/skilljson/game/${file}`, (obj) => {
         obj.traverse((child) => {
           if (child.type === "ParticleEmitter") {
             batchSystem.addSystem((child as any).system);
@@ -54,8 +60,22 @@ const FireBall: React.FC<Props> = ({
         obj.name = "light"; // obj의 이름을 설정합니다.
         scene.add(obj);
       });
+      if (hasMuzzle) {
+        loader.load("/models/skilljson/game/muzzle.json", (obj) => {
+          obj.traverse((child) => {
+            if (child.type !== "ParticleEmitter") return;
+            const system = (child as ParticleEmitter).system as ParticleSystem;
+            batchSystem.addSystem(system);
+            muzzle.current.push(system);
+          });
+          obj.position.set(turn ? -4.2 : 4.2, 0, 0.3);
+          if (!turn) obj.rotation.y = Math.PI;
+          obj.scale.setScalar(0.6);
+          scene.add(obj);
+        });
+      }
     }
-  }, [size]);
+  }, []);
 
   // scene 애니메이션
   useFrame((state, delta) => {
@@ -82,6 +102,7 @@ const FireBall: React.FC<Props> = ({
           obj.position.setX(Math.min(obj.position.x + deltaPosition, maxX));
           if (obj.position.x >= maxX) {
             currentCount++;
+            muzzle.current.forEach((system) => system.restart());
             obj.position.setX(minX);
             if (currentCount === movementCount) {
               // Stop
@@ -98,6 +119,7 @@ const FireBall: React.FC<Props> = ({
           obj.position.setX(Math.max(obj.position.x - deltaPosition, minX));
           if (obj.position.x <= minX) {
             currentCount++;
+            muzzle.current.forEach((system) => system.restart());
             obj.position.setX(maxX);
             if (currentCount === movementCount) {
               // Stop
@@ -121,8 +143,7 @@ const FireBall: React.FC<Props> = ({
     const timers = createTimers();
     if (isSpell) {
       const test = timers.every(() => {
-        sound = new Audio("/bgm/fireball.mp3");
-        sound.play();
+        sound = playEffect("/bgm/fireball.mp3");
       }, 1200);
       timers.after(() => {
         clearInterval(test);

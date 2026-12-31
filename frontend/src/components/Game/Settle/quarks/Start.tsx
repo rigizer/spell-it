@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useEffect } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
+import { playEffect } from '@/utils/effectSound';
 
 interface Props {
   handleButton: () => void;
@@ -16,7 +17,6 @@ const Start: React.FC<Props> = ({
   isStart,
   turn,
 }: Props) => {
-  const { size } = useThree();
   const sceneRef = useRef<Group>(null);
   const batchSystemRef = useRef<BatchedRenderer | null>(null);
 
@@ -30,7 +30,7 @@ const Start: React.FC<Props> = ({
 
       const loader = new QuarksLoader();
       loader.setCrossOrigin("");
-      loader.load("/models/skilljson/start.json", (obj) => {
+      loader.load("/models/skilljson/game/start.json", (obj) => {
         obj.traverse((child) => {
           if (child.type === "ParticleEmitter") {
             batchSystem.addSystem((child as any).system);
@@ -46,7 +46,7 @@ const Start: React.FC<Props> = ({
         }
       });
     }
-  }, [size]);
+  }, []);
 
 	// console.log(isStart, "is Start in START")
 
@@ -83,8 +83,7 @@ const Start: React.FC<Props> = ({
   useEffect(() => {
     const timer = setTimeout(() => {
       if (isStart) {
-        const spell = new Audio("/bgm/startspell.mp3");
-        spell.play();
+        playEffect("/bgm/startspell.mp3");
       }
     }, 500);
     return () => clearTimeout(timer);

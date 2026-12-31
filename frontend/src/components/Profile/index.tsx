@@ -14,12 +14,15 @@ import homeBtnImg from '@/assets/ui/homeBtn.svg';
 
 import PasswordConfig from './PasswordConfig';
 
+import '@/components/Modules/Lobby.css'
 import style from './Profile.module.css'
 import Card from './Card';
 import Modal from './Modal';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { assetImage } from '@/utils/assets';
+import { isTouched, pressable } from '@/utils/pointer';
+import CardView from '@/components/User/CardView';
 
 
 const Profile = () => {
@@ -48,6 +51,9 @@ const Profile = () => {
   });
 
   const [hoveredCard, setHoveredCard] = useState<DeckType>(user.deck[0])
+
+  // 터치 화면에서 크게 볼 카드
+  const [viewedCard, setViewedCard] = useState<DeckType | null>(null);
 
   const [openModalFlag, setOpenModalFlag] = useState<boolean>(false);
   const [modifyPasswordModal, setModifyPasswordModal] = useState<boolean>(false);
@@ -115,34 +121,34 @@ const Profile = () => {
   return (
     <div>
       <div className={`${style.bg}`}>
-        <button type="button" className={`${style.btn} ${style.homeBtn}`} onClick={() => {toHome();buttonClick();}}>
-          <img src={homeBtnImg} alt="home"></img>
+        <button type="button" aria-label="홈" className={`${style.btn} ${style.homeBtn}`} onClick={() => {toHome();buttonClick();}}>
+          <img src={homeBtnImg} alt=""></img>
         </button> 
         {!modifyPasswordModal && <div className={`${style.myInfo}`}>
           <div className={`${style.sidebar}`}>
             <div className={`${style.selectedCharacter}`}>
-              <button className={`${style.deckBtn} ${style.characterkBtn}`}>
+              <div className={`${style.deckBtn} ${style.characterkBtn}`}>
                 {user.gameCharacter && (
                   <img
                     src={assetImage(`character/${user.gameCharacter?.englishName}_portrait.png`)}
                     alt="portrait"
                   />
                 )}
-              </button>
+              </div>
             </div>
             <div className={`${style.userRecord}`}>
               <div className={`${style.playCount}`}>
                 <img
                   className={`${style.playCountUp}`}
                   src={playCountUp}
-                  alt="playCountUp.svg"
+                  alt=""
                 />
                 <div className={`${style.bigSize}`}>{user.playCount}</div>
                 <div>플레이한 게임</div>
                 <img
                   className={`${style.playCountDown}`}
                   src={playCountDown}
-                  alt="playCountDown.svg"
+                  alt=""
                 />
               </div>
               <div className={`${style.winRateDiv}`}>
@@ -167,52 +173,61 @@ const Profile = () => {
               </div>
             </div>
           </div>
-          <div className={`${style.items}`}>
+          <div className={`${style.items} ${style.profileItems}`}>
             <div className={`${style.container}`}>
               <div className={`${style.userTextContainer}`}>
                 <div className={`${style.bigSize}`}>
                   {user.nickname}
-                  {isMyProfile && <div
-                    className={`${style.editBtn}`}
+                  {isMyProfile && <button
+                    type="button"
+                    className={`plain-btn ${style.editBtn}`}
+                    aria-label="별명 변경"
+                    onClick={() => {
+                      openModal("nickname");
+                      buttonClick();
+                    }}
                   >
                     <img
                       className={`${style.editBtnImg}`}
                       src={editBtnImg}
-                      alt="editBtn.svg"
-                      onClick={(e) => {
-                        openModal("nickname");
-                        buttonClick();
-                      }}
+                      alt=""
                     />
-                  </div>}
+                  </button>}
                 </div>
                 <div className={`${style.smallSize}`}>
                   {user.profileMsg? <div>{user.profileMsg}</div>:<div>상태 메세지를 입력하세요.</div>}
-                  {isMyProfile && <div
-                    className={`${style.editBtn}`}
+                  {isMyProfile && <button
+                    type="button"
+                    className={`plain-btn ${style.editBtn}`}
+                    aria-label="상태메시지 변경"
+                    onClick={() => {
+                      openModal("profileMsg");
+                      buttonClick();
+                    }}
                   >
                     <img
                       className={`${style.editBtnImg}`}
                       src={editBtnImg}
-                      alt="editBtn.svg"
-                      onClick={(e) => {
-                        openModal("profileMsg");
-                        buttonClick();
-                      }}
+                      alt=""
                     />
-                  </div>}
+                  </button>}
                 </div>
-                {isMyProfile && <div className={`${style.passWordConfigBtnDiv}`} onClick={()=>{openPassConfig(); buttonClick();}}>
-                  <img src={passwordConfigImg} alt='password config'></img>
-                </div>}
+                {isMyProfile && <button type="button" className={`plain-btn ${style.passWordConfigBtnDiv}`} aria-label="비밀번호 변경" onClick={()=>{openPassConfig(); buttonClick();}}>
+                  <img src={passwordConfigImg} alt=""></img>
+                </button>}
               </div>
-              <div className={`${style.infoRow}`}>
+              <div className={`${style.infoRow} ${style.deckRow}`}>
                 <div className={`${style.infoTitle}`}>덱</div>
                 <div className={`${style.deckDiv}`}>
                   {/* 반복문 카드 뿌리기 */}
                   {user.deck.map((card: DeckType, index: number) => (
                     <div
                       key={index}
+                      {...pressable(() => {
+                        cardInfo(card);
+                        if (isTouched()) setViewedCard(card);
+                      })}
+                      aria-label={card.title}
                       onMouseOver={(e) => cardInfo(card)}
                       className={`${style.cardContainer}`}
                       onMouseEnter={() => cardFlip()} onMouseLeave={() => cardFlipOpt.stop()}
@@ -255,6 +270,7 @@ const Profile = () => {
         </div>}
         {modifyPasswordModal && <PasswordConfig backToProfile={backToProfile} user={user}></PasswordConfig>}
       </div>
+      {viewedCard && <CardView card={viewedCard} onClose={() => setViewedCard(null)} />}
       {openModalFlag && (
         <Modal
           closeModal={closeModal}

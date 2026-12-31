@@ -73,12 +73,12 @@ function EachFriend({ friend, isFriend, acceptFriendRequest }: Props) {
 
   return (
     <div className={`${style.EachFriendContainer}`}>
-      <div className={`${style.friendInfoleft}`}  onClick={toProfile}>
+      <button type="button" className={`plain-btn ${style.friendInfoleft}`} onClick={toProfile}>
         <div className={`${style.friendCharacterDiv}`}>
           <img
             className={`${style.friendCharacterImg}`}
             src={assetImage(`character/${friend.gameCharacterEntity?.englishName}_portrait.png`)}
-            alt="portrait"
+            alt=""
           />
         </div>
         {friend.isOnline ? (
@@ -102,22 +102,27 @@ function EachFriend({ friend, isFriend, acceptFriendRequest }: Props) {
           <div className={`${style.friendNickname}`}>{friend.nickname}</div>
           <div className={`${style.friendLevel}`}>Lv.{friend.level}</div>
         </div>
-      </div>
+      </button>
       <div className={`${style.friendInfoRight}`}>
         {!isFriend && (
           <div className={`${style.friendBtnDiv}`}>
             <button
               className={`${style.frinedAcceptBtn} ${style.btn}`}
+              aria-label="친구 요청 수락"
               onClick={acceptFriend}
             >
-              <img src={addUserImg} alt="battleImg"></img>
+              <img src={addUserImg} alt=""></img>
             </button>
           </div>
         )}
         {isFriend && (
           <div className={`${style.friendBtnDiv}`}>
-            <button className={`${style.frinedBattleBtn} ${style.btn} ${friend.isOnline && !friend.isPlaying ? style.active : style.disabled}`}>
-              <img src={battleImg} alt="battleImg" onClick={matchRequest}></img>
+            <button className={`${style.frinedBattleBtn} ${style.btn} ${friend.isOnline && !friend.isPlaying ? style.active : style.disabled}`}
+              aria-label="대전 신청"
+              aria-disabled={!friend.isOnline || friend.isPlaying}
+              onClick={matchRequest}
+            >
+              <img src={battleImg} alt=""></img>
             </button>
           </div>
         )}

@@ -28,20 +28,20 @@ body {
 }
 
 .cost{
-  font-size: 32px;
-  width: 20vw;
+  font-size: max(32px, calc(var(--px, 1px) * 16));
+  width: calc(var(--vw, 1vw) * 20);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 .confirmBtn {
-  width: 20vw;
+  width: calc(var(--vw, 1vw) * 20);
   display: flex;
   align-items: center;
 }
 .confirmBtn img {
-  width: 20vw;
+  width: calc(var(--vw, 1vw) * 20);
   cursor: pointer;
 }
 .confirmBtn img.activate {
@@ -50,26 +50,28 @@ body {
 .otherState {
   text-align: center;
   color: #b8b8b8;
+  font-size: max(16px, calc(var(--px, 1px) * 12));
 }
 .selectedCardBox {
   position: relative;
   display: flex;
   justify-content: center;
-  height: 60vh;
+  /* 화면이 낮아도 아래 카드가 잘리지 않도록 자리를 남긴다 */
+  height: min(calc(var(--vh, 1vh) * 60), calc(var(--vh, 1vh) * 100 - 425px));
   
 }
 .noCardAlert {
-  font-size: 1.5rem;
+  font-size: max(1.5rem, calc(var(--px, 1px) * 15));
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 50vw;
+  width: calc(var(--vw, 1vw) * 50);
   text-align: center;
 }
 .selectedCardBox > img{
   min-width: 660px;
-  width: 60vw;  
+  width: calc(var(--vw, 1vw) * 60);  
   position: absolute;
   /* justify-content: space-between; */
 }
@@ -77,7 +79,7 @@ body {
 .selectedCard{
   position: absolute;
   top: 4rem;
-  width: 50vw;
+  width: calc(var(--vw, 1vw) * 50);
   display: flex;
   flex-direction: row;
   justify-content: space-around;
@@ -99,9 +101,13 @@ body {
   isolation: isolate;
   display: flex;
   justify-content: center;
+
+  /* 휴대폰에서는 카드의 글자가 보이도록 키우고, 커진 만큼(카드 비율 1.5) 위로 올린다 */
+  --card: max(15rem, calc(var(--px, 1px) * 118));
+  margin-top: calc((15rem - var(--card)) * 1.5);
 }
 .cards img{
-  width: 15rem;
+  width: var(--card);
 }
 
 /* .mycard:nth-child(1){ --position: -64.285deg; --angle: -20deg; }
@@ -139,11 +145,14 @@ body {
   bottom: 0px;
 }
 
-.mycard:hover {
-  filter: drop-shadow(0px 0px 20px #B973C3);
-  z-index: 999999999;
-  bottom: 50px;
-  transition: .25s;
+/* 터치 화면에서는 누른 카드에 계속 남아 고른 카드처럼 보인다 */
+@media (hover: hover) {
+  .mycard:hover {
+    filter: drop-shadow(0px 0px 20px #B973C3);
+    z-index: 999999999;
+    bottom: 50px;
+    transition: .25s;
+  }
 }
 
 /* html, body {
@@ -229,5 +238,22 @@ h1 span:nth-child(14) { -webkit-animation-delay: 1.3s; animation-delay: 1.3s; }
 			   0 14px 0 #CCC,
                0 15px 0 #CCC,
                  0 50px 25px rgba(0, 0, 0, .2); */
+  }
+}
+
+/* 휴대폰처럼 작은 화면: 안내 글과 양 끝 카드가 화면 끝에 붙지 않게 하고, 그만큼 고른 카드 칸을 줄인다 */
+@media (max-width: 1100px), (max-height: 620px) {
+  .otherState {
+    padding-top: calc(var(--px, 1px) * 8);
+  }
+  .selectedCardBox {
+    height: min(calc(var(--vh, 1vh) * 60), calc(var(--vh, 1vh) * 100 - 425px - var(--px, 1px) * 18));
+  }
+}
+
+/* 가로로 긴 화면에서 테두리의 아래쪽이 카드 밑으로 삐져나오지 않게 한다 */
+@media (min-aspect-ratio: 2/1) {
+  .selectedCardBox > img {
+    max-height: calc(var(--vh, 1vh) * 70);
   }
 }

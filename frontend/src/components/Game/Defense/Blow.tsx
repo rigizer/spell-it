@@ -6,6 +6,7 @@ import image1 from "@/assets/minigame/Image1.png";
 import "./Blow.css";
 import { RootState } from "@/store";
 import { assetImage } from '@/utils/assets';
+import { blownTime, BLOW_DURATION } from '@/utils/defense';
 
 interface onTimeProp {
   onTime: boolean;
@@ -17,10 +18,11 @@ interface onTimeProp {
 const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
   const dispatch = useDispatch();
 
-  const [count, setCount] = useState<number>(0);
+  const [isBlown, setIsBlown] = useState<boolean>(false);
+  // 지금까지 바람을 분 시간(ms). 화면 주사율과 상관없이 같은 시간을 불어야 한다
+  const blown = useRef<number>(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const circleRef = useRef<HTMLImageElement>(null);
-  // console.log(count);
 
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
 
@@ -79,7 +81,8 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
       ctx.fillRect(0, canvasHeight - level, canvasWidth, level);
     };
 
-    // 실시간으로 음성 분석하여 막대 그래프를 그리고, 특정 레벨 초과시, cnt증가
+    // 실시간으로 음성 분석하여 막대 그래프를 그리고, 특정 레벨을 넘은 시간을 잰다
+    let last = performance.now();
     const drawFrame = () => {
       // 애니메이션 프레임을 그림(부드러운..)
       frame = requestAnimationFrame(drawFrame);
@@ -90,12 +93,14 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
       const level = sum / data.length;
       draw(level);
 
-      // 특정 레벨 이상일 때, cnt 증가
-      if (level > 50) {
-        circleRef.current?.classList.add("active");
-        setCount((prevCount) => prevCount + 1);
-      } else {
-        circleRef.current?.classList.remove("active");
+      const now = performance.now();
+      const time = blownTime(level, now - last);
+      last = now;
+      circleRef.current?.classList.toggle("active", time > 0);
+      if (time > 0) {
+        blown.current += time;
+        setIsBlown(true);
+        if (blown.current >= BLOW_DURATION) setIsSuccess(true);
       }
     };
     drawFrame();
@@ -136,17 +141,6 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
     };
   }, [onTime, isDone]);
 
-  // 일정 count이상을 달성하면 게임 정지
-  useEffect(() => {
-    if (count >= 300) {
-      // 게임 정지
-      // handleTimer();
-      // handleResult();
-      // 성공 전달
-      setIsSuccess(true);
-    }
-  }, [count, handleTimer, handleResult]);
-
   return (
     <div>
       <div className="attack-bottom-itmes">
@@ -169,7 +163,7 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
             <div id="origin">
               <div className="explain">
                 {/* {onTime ? <div>{clicked}</div> : <></>} */}
-                {onTime && count === 0 && <div>바람을 불어 마법진을 파괴하세요</div>}
+                {onTime && !isBlown && <div>바람을 불어 마법진을 파괴하세요</div>}
               </div>
               <div className="canvas-box">
                 {!onTime && !isDone ? (

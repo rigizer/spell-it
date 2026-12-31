@@ -117,6 +117,7 @@
     align-items: center;
 }
 .modalBtn {
+    text-align: center;
     position: relative;
     padding: 5px 15px;
     border-radius: 15px;
@@ -158,12 +159,15 @@
 .friendInfoleft {
     display:flex;
     align-items: center;
+    height: 100%;
     cursor: pointer;
 }
 .friendCharacterDiv {
     width: 60px;
+    pointer-events: none; /* 그림이 줄보다 커서 옆 친구 줄까지 눌리지 않게 한다 */
 }
 .friendCharacterImg {
+    display: inline;
     width: 60px;
     transform: translateY(3px);
 }
@@ -263,4 +267,110 @@
 }
 .accept:hover {
     background-color: rgba(24, 24, 175, 0.581);
+}
+
+/* 친구 목록 창. 대전 화면과 함께 쓰는 .btn 은 건드리지 않는다 */
+@media (hover: none) {
+    .frinedBattleBtn.active:hover {
+        background-color: #5e5e5e5b;
+    }
+    .frinedAcceptBtn:hover {
+        background-color: #ffffff15;
+    }
+    .cancleBtn:hover {
+        background-color: #3c3c3c37;
+    }
+    .confirmBtn:hover {
+        background-color: #4572a556;
+    }
+}
+@media (pointer: coarse) {
+    .friendPopupWindow .closeBtnDiv {
+        top: 8px;
+        right: 8px;
+        padding: 7px;
+        z-index: 1;
+    }
+    .friendRequestBtn {
+        height: 44px;
+        border-radius: 22px;
+    }
+    .EachFriendContainer {
+        height: 56px;
+    }
+    .friendInfoleft {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+    }
+    .friendBtnDiv,
+    .frinedAcceptBtn,
+    .frinedBattleBtn {
+        width: 44px;
+        height: 44px;
+    }
+    .friendBtnDiv {
+        margin: 0 6px;
+    }
+}
+@media (max-width: 600px), (max-height: 500px) {
+    .friendPopupWindow {
+        top: 50%;
+        display: flex;
+        box-sizing: border-box;
+        max-height: calc(var(--screen-height) - 16px);
+        padding-bottom: 20px;
+    }
+    .friendPopupContainer {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    .friendListTitle {
+        margin-top: 24px;
+    }
+    .friendListScrollContainer {
+        flex: 1;
+        min-height: 0;
+        height: auto;
+    }
+    .friendPopupFriendImg {
+        display: none;
+    }
+    .friendPopupWindow.friendPopupWindow::before,
+    .friendPopupWindow.friendPopupWindow::after {
+        display: block;
+    }
+}
+@media (max-width: 600px) {
+    .friendPopupWindow {
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: min(405px, calc(100% - 20px));
+        height: min(480px, calc(var(--screen-height) - 16px));
+        background-color: #2e374bf2; /* 뒤의 메뉴와 겹쳐 글자를 읽기 어렵지 않게 한다 */
+    }
+    .addFriendModalContainer {
+        gap: 20px;
+        height: auto;
+        width: 100%;
+    }
+    .addFriendModalContainer .addFriendModalTitle {
+        margin-bottom: 0;
+    }
+    .addFriendModalRow {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .addFriendModalInput {
+        flex: 1;
+        min-width: 150px;
+    }
+    .matchRequestModalBody {
+        gap: 20px;
+        width: 100%;
+        height: auto;
+        text-align: center;
+        word-break: keep-all;
+    }
 }

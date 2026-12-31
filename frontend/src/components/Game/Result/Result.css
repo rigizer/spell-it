@@ -1,5 +1,5 @@
 .result-bg {
-    height: 100vh;
+    height: calc(var(--vh, 1vh) * 100);
     background: url(../../../assets/InGame/BgImg1.png) no-repeat center;
     background-size: cover;
 }
@@ -121,8 +121,8 @@
     position: absolute;
     left: 115px;
     top: 20px;
-    width: 55px;
-    height: 55px;
+    width: max(55px, calc(var(--px, 1px) * 28));
+    height: max(55px, calc(var(--px, 1px) * 28));
 
     background: #000000;
     box-shadow: 0px 0px 6px #F8FFEE;
@@ -135,7 +135,8 @@
     /* padding-left: 5px; */
 
     font-weight: 400;
-    font-size: 15px;
+    font-size: max(15px, calc(var(--px, 1px) * 10));
+    white-space: nowrap;
     line-height: 23px;
     display: flex;
     align-items: center;
@@ -145,7 +146,7 @@
     color:  white;
     -webkit-text-stroke: 0.3px red;
     margin-left: 5.5px;
-    margin-top: 17.5px;
+    margin-top: calc(50% - 10px);
 
     /* border: 1px solid rgba(255, 0, 0, 0.73); */
 }
@@ -169,6 +170,10 @@
     max-width: 370px;
 }
 
+.match-stage h2 {
+    font-size: max(24px, calc(var(--px, 1px) * 11));
+}
+
 .p2Items div h2 {
     /* margin: 4px; */
     margin-top: 20px;
@@ -185,8 +190,20 @@
     cursor: pointer;
     /* padding: 0; */
     outline: none;
+    position: relative;
     /* margin-top: 20px; */
     /* margin: 4px; */
+}
+
+/* 작은 화면에서도 손가락으로 누를 수 있는 크기 */
+.p2Items div button::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(var(--px, 1px) * 46);
+    height: calc(var(--px, 1px) * 46);
+    transform: translate(-50%, -50%);
 }
 
 .p2Items div button img {
@@ -202,7 +219,7 @@
 
 .addFriendBtn {
     display: block;
-    width: 50px;
+    width: max(50px, calc(var(--px, 1px) * 26));
     margin-left: 10px;
 }
 
@@ -233,4 +250,16 @@
     position: absolute;
     top: 560px;
     left: 420px;
+}
+
+/* 커진 글자가 원 밖으로 나가지 않게 한다 */
+@media (max-width: 1100px), (max-height: 620px) {
+    .levelCircle {
+        display: flex;
+        justify-content: center;
+    }
+    .levelCircle p {
+        margin: 0;
+        letter-spacing: 0;
+    }
 }

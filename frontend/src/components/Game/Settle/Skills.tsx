@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 // import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 
-import Background from "./characters/Background";
 // import { CBDefault1, AKDefault1, LUNADefault1 } from "./characters/Player1";
 import { CBDefault1, AKDefault1, LUNADefault1 } from "./characters/Player1";
 import { AKDefault2, CBDefault2, LUNADefault2 } from "./characters/Player2";
@@ -13,13 +12,20 @@ import Start from "./quarks/Start";
 import Tornado from "./quarks/Tornado";
 import DarkHall from "./quarks/DarkHall";
 import Light from "./quarks/Light";
-// import Earth from "./quarks/Earth";
+import Light1 from "./quarks/Light1";
+import Earth from "./quarks/Earth";
 import Ssafy from "./quarks/Ssafy";
 import FireBall from "./quarks/FireBall";
+import Explosion from "./quarks/Explosion";
 import Lightning from "./quarks/Lightening";
 import SnowStorm from "./quarks/SnowStorm";
+import WindSword from "./quarks/WindSword";
+import IceSpike from "./quarks/IceSpike";
+import Gluttony from "./quarks/Gluttony";
+import Particles from "./quarks/Particles";
 import BgImg from "./characters/BgImg";
 
+import { fitFov } from "@/utils/stage";
 import "./Skills.css";
 
 type props = {
@@ -95,7 +101,6 @@ props) {
         <ambientLight intensity={0.8 * Math.PI} />
 
         {/* 배경이미지 */}
-        {/* <Background position={[0, 0, 0]} /> */}
         <BgImg position={[0, 0, 0]} />
 
         {/* 캐릭터 1P*/}
@@ -137,9 +142,26 @@ props) {
         )}
         {/* 여기서부터 실행되는 마법 */}
         {/* WIND */}
+        {isSpell && code === "wind2" && (
+          <WindSword
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+          />
+        )}
         {/* 남양의 폭풍 camera 0*/}
-        {isSpell && (code === "wind3" || code === "wind2") && (
+        {isSpell && code === "wind3" && (
           <>
+            <Particles
+              turn={isMine}
+              parts={[
+                { file: "storm.json", position: [4, -0.7, 0.3], scale: 1 },
+                // 파일 안에서 위로 4.17만큼 떨어져 있어 그만큼 내린다
+                { file: "tripletest.json", position: [1.2, -3.4, -0.5], scale: 0.5 },
+              ]}
+            />
             <Tornado
               handleIdx={handleIdx}
               handleSpell={handleSpell}
@@ -165,8 +187,12 @@ props) {
         )}
         {/* WATER */}
         {isSpell &&
-          (code === "water1" || code === "water2" || code === "water3") && (
+          (code === "water1" || code === "water3") && (
             <>
+              <Particles
+                turn={isMine}
+                parts={[{ file: "permafrost.json", position: [4, -0.8, 0.3], scale: 1 }]}
+              />
               <SnowStorm
                 handleIdx={handleIdx}
                 handleSpell={handleSpell}
@@ -177,22 +203,50 @@ props) {
               />
             </>
           )}
+        {isSpell && code === "water2" && (
+          <IceSpike
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+          />
+        )}
         {/* FIRE */}
-        {isSpell &&
-          (code === "fire1" || code === "fire2" || code === "fire3") && (
-            <>
-              <FireBall
-                handleIdx={handleIdx}
-                handleSpell={handleSpell}
-                isSpell={isSpell}
-                selectCamera={selectCamera}
-                turn={isMine}
-                setIsStart={setIsStart}
-              />
-            </>
-          )}
+        {isSpell && code === "fire1" && (
+          <FireBall
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            isSpell={isSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+            file="fireball.json"
+            hasMuzzle
+          />
+        )}
+        {isSpell && code === "fire2" && (
+          <Explosion
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+          />
+        )}
+        {isSpell && code === "fire3" && (
+          <FireBall
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            isSpell={isSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+            file="doublefireball.json"
+          />
+        )}
         {/* EARTH */}
-        {isSpell && (code === "earth1" || code === "earth2") && (
+        {isSpell && code === "earth1" && (
           <>
             <Ssafy
               handleIdx={handleIdx}
@@ -204,8 +258,17 @@ props) {
             />
           </>
         )}
+        {isSpell && code === "earth2" && (
+          <Earth
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+          />
+        )}
         {/* LIGHT */}
-        {isSpell && (code === "light1" || code === "light2") && (
+        {isSpell && code === "light1" && (
           <>
             <Light
               handleIdx={handleIdx}
@@ -217,10 +280,23 @@ props) {
             />
           </>
         )}
+        {isSpell && code === "light2" && (
+          <Light1
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+          />
+        )}
         {/* DARK */}
         {/* 무광의 심연 */}
-        {isSpell && (code === "dark1" || code === "dark2") && (
+        {isSpell && code === "dark1" && (
           <>
+            <Particles
+              turn={isMine}
+              parts={[{ file: "lightless.json", position: [3.9, -0.95, 0.1], scale: 1 }]}
+            />
             <DarkHall
               handleIdx={handleIdx}
               handleSpell={handleSpell}
@@ -230,6 +306,15 @@ props) {
               setIsStart={setIsStart}
             />
           </>
+        )}
+        {isSpell && code === "dark2" && (
+          <Gluttony
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+          />
         )}
         {/* 카메라 */}
         <MyCamera
@@ -254,7 +339,6 @@ type MyCameraProps = {
 };
 
 function MyCamera({ isStart, isSpell, cameraNum, turn }: MyCameraProps) {
-  const { camera } = useThree();
   const [position, setPosition] = useState<THREE.Vector3>(new THREE.Vector3());
   const [fov, setFov] = useState<number>(0);
 
@@ -390,11 +474,17 @@ function MyCamera({ isStart, isSpell, cameraNum, turn }: MyCameraProps) {
     }
   }, [turn, cameraNum, isStart, isSpell]);
 
-  useFrame(() => {
-    camera.position.lerp(position, 0.02);
+  // 16:9 화면에서의 시야각. 실제 시야각은 화면 비율에 맞춰 넓힌다
+  const currentFov = useRef<number>(75);
+
+  useFrame(({ camera, size }, delta) => {
+    // 화면 주사율과 상관없이 60Hz 에서와 같은 속도로 움직인다
+    const ratio = 1 - 0.98 ** (delta * 60);
+    camera.position.lerp(position, ratio);
 
     if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = THREE.MathUtils.lerp(camera.fov, fov, 0.02);
+      currentFov.current = THREE.MathUtils.lerp(currentFov.current, fov, ratio);
+      camera.fov = fitFov(currentFov.current, size.width / size.height);
     }
     camera.updateProjectionMatrix();
   });

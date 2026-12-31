@@ -20,7 +20,7 @@ type GLTFResult = GLTF & {
 };
 
 export default function QuickstartButton(
-  props: ThreeElements["group"]
+  { menuPosition, ...props }: ThreeElements["group"] & { menuPosition: [number, number, number] }
 ) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/quickstartbutton.glb"
@@ -38,11 +38,14 @@ export default function QuickstartButton(
   // 카메라의 ref
   const cameraRef = useRef<PerspectiveCamera>(null);
 
+  // 카메라가 바라보는 위치. 세로 화면에서는 화면 가운데에서 마법진 쪽으로 옮겨 간다
+  const lookAtRef = useRef(new Vector3(0, 0, 0));
+
   // 이동할 타겟들의 위치를 담은 배열
   const targetPositions = [
     new Vector3(-2.0543755584836227, 0.7109905936403901, 4.502669590416359),
     new Vector3(3, 0, -0.3),
-  ];
+  ].map((position) => position.add(new Vector3(...menuPosition)));
   // 위치배열의 인덱스를 관리하는 state
   const [currentPositionIndex, setCurrentPositionIndex] = useState(0);
 
@@ -69,7 +72,7 @@ export default function QuickstartButton(
         const newPosition = currentPosition.lerp(targetPosition, 0.015);
         if (currentPositionIndex === 0) {
           // 바라보는 위치 설정
-          camera.lookAt(new Vector3(0, 0, 0));
+          camera.lookAt(lookAtRef.current.lerp(new Vector3(...menuPosition), 0.03));
         } else {
           // camera.lookAt(targetPosition);
         }

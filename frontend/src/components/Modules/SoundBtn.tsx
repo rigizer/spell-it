@@ -1,34 +1,22 @@
-import { MusicContext } from '@/store/music';
-import React, { useContext, useState } from 'react'
-import style from "./Modules.module.css";
+import { useContext } from 'react';
 
+import { MusicContext } from '@/store/music';
 import soundOff from '@/assets/ui/soundOff.png';
 import soundOn from '@/assets/ui/soundOn.png';
-import { useEffect } from 'react';
-
-type Props = {}
+import './Lobby.css';
 
 const SoundBtn = () => {
-
-    const { setMusic, bgmOn, setBgmOn, stop } = useContext(MusicContext);
-    const soundToggle = () => {
-        console.log(bgmOn);
+  const { bgmOn, setBgmOn, stop } = useContext(MusicContext);
+  const soundToggle = () => {
     setBgmOn(!bgmOn);
-    if(bgmOn) stop();
-    }
-    
-    useEffect(() => {
-        setBgmOn(bgmOn);
-        return () => {
-        }
-    }, [])
+    if (bgmOn) stop();
+  };
 
   return (
-    <div className={`${style.soundToggleBtn}`} onClick={soundToggle}>
-        {bgmOn && <img src={soundOn} alt="소리켜짐"></img>}
-        {!bgmOn && <img src={soundOff} alt="소리켜짐"></img>}
-    </div>
-  )
-}
+    <button type="button" className="plain-btn sound-btn" aria-label="배경음악" aria-pressed={bgmOn} onClick={soundToggle}>
+      <img src={bgmOn ? soundOn : soundOff} alt="" />
+    </button>
+  );
+};
 
-export default SoundBtn
+export default SoundBtn;

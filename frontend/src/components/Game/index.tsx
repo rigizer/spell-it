@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router';
 import { RootState } from '@/store';
 import { resetMatch } from '@/store/match';
 import { WebSocketContext } from '@/store/websocket';
+import { gameActions } from '@/store/game';
+import MatchScreen, { MatchStage } from '@/components/MatchScreen';
 
 import Ready from './Ready'
 import Voice from './Voice'
@@ -51,17 +53,25 @@ const Game = () => {
   console.log('defenseTurn: ', defenseTurn)
   console.log('settleTurn: ', settleTurn)
   console.log('resultTurn: ', resultTurn)
+  const leaveResult = () => {
+    navigate('/home');
+    dispatch(gameActions.endResult());
+  };
+
   return (
-    <div>
+    <MatchScreen isPlaying={isPlaying} stayAwake={!resultTurn} onHome={resultTurn ? leaveResult : undefined}>
       {isPlaying && <Voice />}
-      {readyTurn && <Ready />}
-      {attackTurn && <Attack />}
-      {defenseTurn && <Defense />}
+      <MatchStage>
+        {readyTurn && <Ready />}
+        {attackTurn && <Attack />}
+        {defenseTurn && <Defense />}
+        {resultTurn && <Result />}
+      </MatchStage>
       {/* {resultTurn && <Settle />}
       {settleTurn && <Result />} */}
+      {/* 3D 화면이 섞여 있어 줄일 부분은 안에서 정한다 */}
       {settleTurn && <Settle />}
-      {resultTurn && <Result />}
-    </div>
+    </MatchScreen>
   )
 }
 export default Game;

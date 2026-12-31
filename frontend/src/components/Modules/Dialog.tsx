@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import friendStyle from '@/components/Friend/Friend.module.css';
 import modalFrame from '@/assets/ui/addFriendModalBodyFrame.svg';
+import './Lobby.css';
 import style from './Modules.module.css';
 
 type Props = {
@@ -23,14 +24,14 @@ const Dialog = ({ message, children }: Props) => {
 
   return (
     <div
-      className={`modalBg ${style.dialog}`}
+      className={`modalBg ${style.dialog} lobby-modal visible-area`}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="dialog-message"
       tabIndex={-1}
       ref={dialogRef}
     >
-      <div className={friendStyle.addFriendModalBody}>
+      <div className={`${friendStyle.addFriendModalBody} lobby-frame`}>
         <img src={modalFrame} alt=""></img>
         <div className={friendStyle.matchRequestModalBody}>
           <div id="dialog-message" className={style.dialogMessage}>{message}</div>

@@ -1,100 +1,20 @@
-import { useLayoutEffect, useRef, useEffect } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
-import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
-import { Group } from "three";
-import * as THREE from "three";
+import TargetSpell, { type SpellProps } from "./TargetSpell";
 
-interface Props {
-  handleSpell: () => void;
-  isSpell: boolean;
-  selectCamera: (num: number) => void;
-  turn: boolean;
-	handleIdx:()=> void
-	setIsStart:(item:boolean)=> void
-}
-
-const Earth: React.FC<Props> = ({
-  handleSpell,
-  isSpell,
-  selectCamera,
-  turn,
-	handleIdx,
-	setIsStart
-}: Props) => {
-  const { size } = useThree();
-  const sceneRef = useRef<Group>(null);
-  const batchSystemRef = useRef<BatchedRenderer | null>(null);
-
- 
-
-  // scene 렌더링
-  useLayoutEffect(() => {
-    selectCamera(0);
-
-    const scene = sceneRef.current;
-    const batchSystem = new BatchedRenderer();
-    batchSystemRef.current = batchSystem;
-    if (scene) {
-      scene.add(batchSystem);
-
-      const loader = new QuarksLoader();
-      loader.setCrossOrigin("");
-      loader.load("/models/skilljson/rock2.json", (obj) => {
-        obj.traverse((child) => {
-          if (child.type === "ParticleEmitter") {
-            batchSystem.addSystem((child as any).system);
-          }
-        });
-        if (turn) {
-          obj.position.set(4, 0, 0);
-        } else {
-          obj.position.set(-4, 0, 0);
-        }
-        obj.scale.set(0.2, 0.2, 0.2);
-        obj.name = "rock"; // obj의 이름을 설정합니다.
-        scene.add(obj);
-      });
-    }
-  }, [size]);
-
-  // scene 애니메이션
-  useFrame((state, delta) => {
-    const batchSystem = batchSystemRef.current;
-    setTimeout(() => {
-      if (batchSystem) {
-        batchSystem.update(delta);
-      }
-    }, 1000);
-  });
-
-  useEffect(() => {
-    setTimeout(() => {
-      handleIdx()
-      handleSpell();
-			setIsStart(true)
-    }, 5500);
-  }, []);
-
-  // 사운드
-  useEffect(() => {
-    let tornado: HTMLAudioElement | null = null;
-    if (isSpell) {
-      tornado = new Audio("/bgm/dark.mp3");
-      tornado.play();
-    }
-    return () => {
-      if (tornado) {
-        tornado.pause();
-        tornado.currentTime = 0;
-      }
-    };
-  }, [isSpell]);
-
-  return (
-    <>
-      <group ref={sceneRef} />
-    </>
-  );
-};
+/** 대지의 분노: 땅이 터지며 바위가 휘몰아친다 */
+const Earth = (props: SpellProps) => (
+  <TargetSpell
+    {...props}
+    parts={[
+      // 바위가 떨어지며 흙과 돌이 튄다
+      { file: "boulder.json", position: [4.1, -0.6, 0.2], scale: 1 },
+      { file: "rock2.json", position: [4.6, 0, 0.5], scale: 0.6 },
+      // 작은 폭발이 먼저 앞에서, 큰 폭발이 뒤이어 상대 자리에서 일어난다
+      { file: "earth.json", position: [1.6, -0.8, 0.3], scale: 0.35 },
+    ]}
+    camera={0}
+    duration={5500}
+    sounds={["/bgm/dark.mp3"]}
+  />
+);
 
 export default Earth;

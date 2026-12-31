@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useEffect } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
 import * as THREE from "three";
 import { useDispatch } from "react-redux";
 import { settleActions } from "@/store/settle";
 import { createTimers } from '@/utils/timers';
+import { playEffect } from '@/utils/effectSound';
 
 interface Props {
   handleSpell: () => void;
@@ -24,7 +25,6 @@ const Light: React.FC<Props> = ({
   handleIdx,
   setIsStart,
 }: Props) => {
-  const { size } = useThree();
   const sceneRef = useRef<Group>(null);
   const batchSystemRef = useRef<BatchedRenderer | null>(null);
 
@@ -39,7 +39,7 @@ const Light: React.FC<Props> = ({
 
       const loader = new QuarksLoader();
       loader.setCrossOrigin("");
-      loader.load("/models/skilljson/light.json", (obj) => {
+      loader.load("/models/skilljson/game/light.json", (obj) => {
         obj.traverse((child) => {
           if (child.type === "ParticleEmitter") {
             batchSystem.addSystem((child as any).system);
@@ -55,7 +55,7 @@ const Light: React.FC<Props> = ({
         scene.add(obj);
       });
     }
-  }, [size]);
+  }, []);
 
   // scene 애니메이션
   useFrame((state, delta) => {
@@ -128,9 +128,7 @@ const Light: React.FC<Props> = ({
     const timers = createTimers();
     const sounds: HTMLAudioElement[] = [];
     const interval = timers.every(() => {
-      const sound = new Audio("/bgm/light.mp3");
-      sounds.push(sound);
-      sound.play().catch((error) => console.log("효과음 재생 중단", error));
+      sounds.push(playEffect("/bgm/light.mp3"));
     }, 1200);
     timers.after(() => clearInterval(interval), 4000);
 

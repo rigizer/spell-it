@@ -37,13 +37,17 @@
     /* transform: matrix(-1, 0, 0, 1, 0, 0); */
 }
 
+#TimerBox div {
+    font-size: max(16px, calc(var(--px, 1px) * 15));
+}
+
 #TimerBox h1 {
     padding-left: 5px;
 
     font-family: 'Maiandra GD';
     font-style: normal;
     font-weight: 700;
-    font-size: 30px;
+    font-size: max(30px, calc(var(--px, 1px) * 15));
     line-height: 48px;
     letter-spacing: 0.2em;
     color: red;

@@ -53,10 +53,10 @@ const Result = () => {
     imgsrc = result;
     if (result === 'win') {
       getExp = 700;
-      winCount++;
+      loseCount++; // 내가 이기면 상대는 1패
     } else {
       getExp = 300;
-      loseCount++;
+      winCount++;
     }
   }
   

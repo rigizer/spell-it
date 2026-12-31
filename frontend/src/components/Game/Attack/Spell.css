@@ -4,7 +4,7 @@ vbody {
 }
 
 .attack-bg {
-    height: 100vh;
+    height: calc(var(--vh, 1vh) * 100);
     background: url(../../../assets/InGame/BgImg1.png) no-repeat center;
     background-size: cover;
 }
@@ -25,8 +25,8 @@ vbody {
     position: absolute;
     left: 8px;
     top: 8px;
-    width: 34px;
-    height: 34px;
+    width: max(34px, calc(var(--px, 1px) * 28));
+    height: max(34px, calc(var(--px, 1px) * 28));
 
     background: #000000;
     box-shadow: 0px 0px 6px #F8FFEE;
@@ -39,7 +39,8 @@ vbody {
 }
 
 .profileLevelCircle p {
-    font-size: xx-small;
+    font-size: max(9px, calc(var(--px, 1px) * 10));
+    white-space: nowrap;
 }
 
 
@@ -113,7 +114,7 @@ vbody {
     align-items: center;
     text-align: center;
 
-    font-size: xx-large;
+    font-size: max(32px, calc(var(--px, 1px) * 16));
     font-weight: bolder;
     color: #fff;
     text-shadow:
@@ -226,8 +227,8 @@ vbody {
 }
 
 .otherSpellParticle{
-    height: 100vh;
-    width: 100vw;
+    height: calc(var(--vh, 1vh) * 100);
+    width: calc(var(--vw, 1vw) * 100);
     /* z-index: 1000; */
 }
 
@@ -300,16 +301,63 @@ vbody {
 }
 @keyframes upperSlide {
     0% {
-        left: calc(-100vw);
+        left: calc(var(--vw, 1vw) * -100);
     }
     100% {
-        left: 150vw;
+        left: calc(var(--vw, 1vw) * 150);
     }
+}
+
+/* 음성 인식을 쓸 수 없는 이유. 주문과 카드 목록을 가리지 않도록 그 아래에 띄운다 */
+.speechError {
+    position: absolute;
+    top: calc(100% + 165px);
+    left: 50%;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    width: 84%;
+    padding: 12px 20px;
+    border: 1px solid #ff8f8f;
+    border-radius: 11px;
+    background-color: rgba(60, 12, 24, 0.92);
+    font-size: max(20px, calc(var(--px, 1px) * 13));
+    line-height: 1.5;
+    text-align: center;
+    word-break: keep-all;
 }
 
 .voiceNotice {
     margin-top: 16px;
-    font-size: medium;
+    font-size: max(16px, calc(var(--px, 1px) * 11));
     line-height: 1.5;
     white-space: nowrap;
+}
+
+/* 줄여서 보여 주는 화면(utils/stage.ts)에서는 글자가 커져 줄이 자주 바뀌므로 띄어쓰기에서만 바꾼다 */
+@media (max-width: 1599px), (max-height: 889px) {
+    .originSpellBox {
+        word-break: keep-all;
+    }
+    .readyText {
+        left: 0;
+        right: 0;
+        letter-spacing: 0.1em;
+        word-break: keep-all;
+    }
+}
+
+/* 휴대폰처럼 작은 화면에서는 레벨을 키우면 초상화를 가리므로 초상화 아래로 옮긴다 */
+@media (max-width: 1100px), (max-height: 620px) {
+    .profileLevelCircle {
+        left: 60px;
+        top: 100px;
+        width: auto;
+        height: calc(var(--px, 1px) * 14);
+        padding: 0 calc(var(--px, 1px) * 6);
+        border-radius: 100px;
+        transform: translateX(-50%);
+    }
+    .speechError {
+        width: 130%; /* 줄 수를 줄여 화면 아래로 넘치지 않게 한다 */
+    }
 }
