@@ -46,9 +46,9 @@ public class MemberController {
     }
 
     @PostMapping("/deck") //사용자 덱 설정
-    public ResponseEntity<List<CardEntity>> setUserDeck(@RequestBody List<CardEntity> cardEntities)
+    public ResponseEntity<List<CardEntity>> setUserDeck(@RequestBody List<CardIdDto> cards)
     {
-        return ResponseEntity.ok(memberService.setUserDeck(cardEntities));
+        return ResponseEntity.ok(memberService.setUserDeck(cards));
     }
 
     @PutMapping("/character") //캐릭터 선택

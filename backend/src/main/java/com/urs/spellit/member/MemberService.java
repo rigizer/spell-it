@@ -14,6 +14,7 @@ import com.urs.spellit.member.model.entity.FriendWaitEntity;
 import com.urs.spellit.member.model.entity.Member;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -22,10 +23,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class MemberService {
+    /** 화면(User/index.tsx)에서 고를 수 있는 카드 수와 같다 */
+    private static final int MAX_DECK_SIZE = 5;
     /** 닉네임 길이 제한에 맞는 7자리 (36진수) */
     private static final long MAX_WITHDRAWN_SUFFIX = 78_364_164_096L;
 
@@ -56,12 +60,9 @@ public class MemberService {
     }
 
     public List<CardEntity> getUserDeck(Long memberId) {
-        List<DeckEntity> deckEntities = deckRepository.findAllByMemberId(memberId);
-        List<CardEntity> deck = new ArrayList<>();
-        for(DeckEntity d : deckEntities) {
-            deck.add(d.getCard());
-        }
-        return deck;
+        // 예전에는 5장이 넘게 저장될 수 있었다
+        return deckRepository.findAllByMemberIdOrderById(memberId, Limit.of(MAX_DECK_SIZE)).stream()
+                .map(DeckEntity::getCard).collect(Collectors.toList());
     }
 
     public GameCharacterEntity setMyCharacter(GameCharacterEntity gameCharacterEntity) {
@@ -96,27 +97,25 @@ public class MemberService {
                 memberRepository.findWithLockById(memberId).orElseThrow().changeRecord(result));
     }
 
-    public List<CardEntity> setUserDeck(List<CardEntity> cardEntities) {
-        long memberId = SecurityUtil.getCurrentMemberId();
-        Optional<Member> member=memberRepository.findById(memberId);
-        long count = deckRepository.countByMember_Id(memberId);
-        if(count > 0) deckRepository.deleteAllByMemberId(memberId);
-//        List<CardEntity> cards= new ArrayList<>();
-//        for(CardEntity cardEntity : cardEntities)
-//        {
-//            try {
-//                long cardId = cardEntity.getId();
-//                cards.add(cardRepository.findById(cardId));
-//            }
-//            catch(Exception e)
-//            {
-//                throw new RuntimeException("존재하지 않는 카드입니다.");
-//            }
-//        }
-        if(member.isEmpty()) return null; // null check
-        member.get().setUserDeck(DeckEntity.toDeck(deckRepository,member.get(),cardEntities));
-        memberRepository.save(member.get());
-        return this.getUserDeck(member.get().getId());
+    /**
+     * 덱 전체를 바꾼다. 카드를 하나씩 고를 때마다 저장하므로 5장보다 적거나 비어 있을 수 있고, 같은 카드를 여러 장 넣을 수 있다.
+     * 모든 카드는 누구나 쓸 수 있다.
+     */
+    // 겹친 저장이 섞이지 않게 회원 행을 잠그고 한 트랜잭션으로 처리한다. 격리 수준은 recordResults 와 같은 이유
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public List<CardEntity> setUserDeck(List<CardIdDto> cards) {
+        if (cards.size() > MAX_DECK_SIZE) {
+            throw ApiException.badRequest("INVALID_DECK", "카드는 %d장까지 고를 수 있습니다.".formatted(MAX_DECK_SIZE));
+        }
+        List<CardEntity> deck = new ArrayList<>();
+        for (CardIdDto card : cards) {
+            deck.add(Optional.ofNullable(card).map(CardIdDto::id).flatMap(cardRepository::findById)
+                    .orElseThrow(() -> ApiException.badRequest("INVALID_DECK", "존재하지 않는 카드입니다.")));
+        }
+        Member member = memberRepository.findWithLockById(SecurityUtil.getCurrentMemberId()).orElseThrow();
+        deckRepository.deleteAllByMemberId(member.getId());
+        DeckEntity.toDeck(deckRepository, member, deck);
+        return deck;
     }
 
     //친구 요청을 하는 입장
