@@ -136,10 +136,6 @@ function Settle() {
             if (d >= p2Hp) {
               d = p2Hp;
             }
-            setTimeout(() => {
-              setIsCanvas(false);
-              // dispatch(playerActions.p2HpDecrese(d));
-            }, 3000);
           } else {
             console.log("공격 당하는중,,");
             if (p1Deffense) {
@@ -148,10 +144,6 @@ function Settle() {
             if (d >= p1Hp) {
               d = p1Hp;
             }
-            setTimeout(() => {
-              setIsCanvas(false);
-              // dispatch(playerActions.p1HpDecrese(d));
-            }, 3000);
           }
         }, 15000);
         console.log("===========");
@@ -235,7 +227,7 @@ function Settle() {
             d = p2Hp;
           }
           totalp2d += d;
-          dispatch(playerActions.p2HpDecrese(totalp2d));
+          dispatch(playerActions.p2HpDecrese(d));
         } else {
           if (p1Deffense) {
             d = d * 0.8;
@@ -244,7 +236,7 @@ function Settle() {
             d = p1Hp;
           }
           totalp1d += d;
-          dispatch(playerActions.p1HpDecrese(totalp1d));
+          dispatch(playerActions.p1HpDecrese(d));
         }
       }
       setTimeout(() => {

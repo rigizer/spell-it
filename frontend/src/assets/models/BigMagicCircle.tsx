@@ -4,7 +4,7 @@
 // import { useGLTF } from "@react-three/drei";
 
 // export default function BigMagicCircle(props) {
-//   const { nodes, materials } = useGLTF("./models/homeglb/bigmagiccircle.glb");
+//   const { nodes, materials } = useGLTF("/models/homeglb/bigmagiccircle.glb");
 
 //   const bigMagicCircleRef = useRef(null);
 
@@ -42,7 +42,7 @@ type GLTFResult = GLTF & {
 
 export default function BigMagicCircle(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/bigmagiccircle.glb"
+    "/models/homeglb/bigmagiccircle.glb"
   ) as GLTFResult;
 
   const bigMagicCircleRef = useRef<THREE.Mesh>(null);

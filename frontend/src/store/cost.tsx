@@ -10,6 +10,9 @@ const costSlice = createSlice({
   name: 'cost',
   initialState: initialCostState,
   reducers: {
+    reset() {
+      return initialCostState
+    },
     set(state, action: PayloadAction<number>) {
       state.maxCost -= state.usedCost;
       state.maxCost += action.payload;

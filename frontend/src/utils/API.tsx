@@ -1,8 +1,8 @@
 import axios from 'axios'
+import { API_BASE_URL } from '@/utils/config'
 
 const API = axios.create({
-    baseURL: 'https://j8d201.p.ssafy.io/api/',
-    // baseURL: process.env.REACT_APP_SPRING,
+    baseURL: API_BASE_URL,
     headers: {
       "Content-Type": "application/json",
     },

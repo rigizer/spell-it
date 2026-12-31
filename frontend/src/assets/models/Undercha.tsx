@@ -3,7 +3,7 @@
 
 
 // export default function Undercha(props) {
-//   const { nodes, materials } = useGLTF("./models/homeglb/undercha.glb");
+//   const { nodes, materials } = useGLTF("/models/homeglb/undercha.glb");
 //   return (
 //     <group {...props} dispose={null} scale={[3, 3, 3]}>
 //       <mesh
@@ -29,7 +29,7 @@ type GLTFResult = GLTF & {
 };
 export default function Undercha(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/undercha.glb"
+    "/models/homeglb/undercha.glb"
   ) as GLTFResult;
   return (
     <group {...props} dispose={null} scale={[3, 3, 3]}>

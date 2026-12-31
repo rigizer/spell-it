@@ -73,7 +73,7 @@ const SnowStorm: React.FC<Props> = ({
       handleSpell();
 			setIsStart(true)
 		}, 5500);
-	})
+	}, [])
 
 
   // 사운드

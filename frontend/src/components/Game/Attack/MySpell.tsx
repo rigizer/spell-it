@@ -41,8 +41,10 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   // 인스턴스 생성
-  const recognition = new SpeechRecognition();
+  // 음성 인식을 지원하지 않는 브라우저에서도 제한 시간이 지나면 턴이 넘어가야 한다
+  const recognition = SpeechRecognition ? new SpeechRecognition() : null;
 
+  if (recognition) {
   // true면 말을 실시간으로 출력 false면 말을 마친 후에 출력
   recognition.interimResults = true;
   // 값이 없으면 HTML의 <html lang="en">을 참고합니다. ko-KR, en-US
@@ -53,6 +55,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   // 숫자가 작을수록 발음대로 적고, 크면 문장의 적합도에 따라 알맞은 단어로 대체합니다.
   // maxAlternatives가 크면 이상한 단어도 문장에 적합하게 알아서 수정합니다.
   recognition.maxAlternatives = 0;
+  }
 
   const [spanEl, setSpanEl] = useState<JSX.Element[]>([]);
   const reg = /[~!@#$%^&*()_|+\-=?;:'",.<>\{\}\[\]\\\/ ]/gim;
@@ -92,7 +95,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
     const trimText = card.spell.replaceAll(reg, ""); // 띄어쓰기랑 , 제거한 주문
     // console.log(trimText);
 
-    recognition.addEventListener("result", (e) => {
+    recognition?.addEventListener("result", (e) => {
         // console.log("말하는 중이잖아요?");
         // console.log(e)
         let transcript = e.results[0][0].transcript; // 인식된 음성 글자
@@ -151,7 +154,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
 
     // 음성 인식 시작
     setSec(card.cost);
-    recognition.start();
+    recognition?.start();
     console.log('SpeechRecognition start!')
 
     // 타이머
@@ -167,7 +170,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
 
     // 주문 제한 시간 흐른 후 음성인식 종료
     setTimeout(() => {
-        recognition.stop();
+        recognition?.stop();
         clearInterval(interval);
 
         // 마지막 인덱스면 defense 턴 시작

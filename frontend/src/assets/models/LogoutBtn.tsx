@@ -15,7 +15,7 @@ type GLTFResult = GLTF & {
 
 export default function Model(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/logoutbutton.glb"
+    "/models/homeglb/logoutbutton.glb"
   ) as GLTFResult;
 
   const logoutRef = useRef<THREE.Mesh>(null);

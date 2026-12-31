@@ -6,14 +6,13 @@ import OvVideo from '@/components/Game/OpenVidu/OvVideo'
 import { ExceptionEvent, OpenVidu, Publisher, Session, StreamEvent, StreamManager, Subscriber } from 'openvidu-browser';
 import axios from "axios";
 import { WebSocketContext } from '@/store/websocket'
+import { API_BASE_URL } from '@/utils/config'
 import room from "@/store/room";
 
 
 const OpenViduVideo = () => {
     
-    // const openviduUrl = `http://localhost:8080/api/sessions`
-    const APPLICATION_SERVER_URL = `https://j8d201.p.ssafy.io/api/`;
-    // const APPLICATION_SERVER_URL = `http://localhost:8080/api/`;
+    const APPLICATION_SERVER_URL = API_BASE_URL;
     // let test = 0;
     // type openviduType = {
     //     mySessionId: string,
@@ -204,7 +203,8 @@ const OpenViduVideo = () => {
 
     useEffect(() => {
         window.addEventListener('beforeunload', leaveSession);
-        joinSession();
+        // 음성 채팅 연결에 실패해도 게임은 그대로 진행한다
+        joinSession().catch((err) => console.warn('OpenVidu 연결 실패', err));
         console.log("publisher***************** : " , publisher);
         // publisher?.publishAudio(mute);
         return () => {

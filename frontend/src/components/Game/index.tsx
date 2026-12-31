@@ -10,6 +10,8 @@ import Settle from './Settle/Settle';
 import Result from '@/components/Game/Result/Result';
 import OpenViduVideo from '@/components/Game/OpenVidu/OpenVidu'
 
+import { OPENVIDU_ENABLED } from '@/utils/config'
+
 import './index.css'
 
 const Game = () => {
@@ -31,7 +33,7 @@ const Game = () => {
   console.log('resultTurn: ', resultTurn)
   return (
     <div>
-      <OpenViduVideo />
+      {OPENVIDU_ENABLED && <OpenViduVideo />}
       {readyTurn && <Ready />}
       {attackTurn && <Attack />}
       {defenseTurn && <Defense />}

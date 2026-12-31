@@ -56,7 +56,7 @@ const Defense = () => {
         "isDone이 트루라서 내 디펜스 결과 보내고 세틀로 넘어갈 예정: ",
         myDefense
       );
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         send({
           event: "settleTurn",
           roomId: roomId,
@@ -64,6 +64,8 @@ const Defense = () => {
           data: { defense: myDefense },
         });
       }, 1500)
+      // 성공 직후 myDefense 가 갱신되며 다시 실행되므로 이전 전송은 취소한다
+      return () => clearTimeout(timer);
     }
   }, [onTime, isDone, myDefense]);
   // focus가 옮겨가지 않도록 마우스 이벤트를 막기 위한 function

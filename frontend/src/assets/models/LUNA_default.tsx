@@ -16,7 +16,7 @@ type GLTFResult = GLTF & {
 
 export default function LUNADefault(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/LUNA_default.glb"
+    "/models/homeglb/LUNA_default.glb"
   ) as GLTFResult;
 
   const magicianRef = useRef<THREE.Mesh>(null);

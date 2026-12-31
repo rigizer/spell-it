@@ -75,7 +75,7 @@ const Ready = () => {
   const removeCard = (card: CardType, index: number) => {
     if (confirm) return;
     setSelectedCards(selectedCards.slice(0, index).concat(selectedCards.slice(index + 1)));
-    navigator.vibrate(200);
+    navigator.vibrate?.(200);
     dispatch(costActions.sub(card.cost));
   };
 
