@@ -97,8 +97,8 @@ public class MemberService {
     }
 
     /**
-     * 덱 전체를 바꾼다. 카드를 하나씩 고를 때마다 저장하므로 5장보다 적거나 비어 있을 수 있고, 같은 카드를 여러 장 넣을 수 있다.
-     * 모든 카드는 누구나 쓸 수 있다.
+     * 덱 전체를 바꾼다. 카드를 하나씩 고를 때마다 저장하므로 5장보다 적거나 비어 있을 수 있다.
+     * 예전에 같은 카드가 여러 장 저장된 덱은 그대로 쓰지만, 새로 저장할 때는 한 장씩만 받는다. 모든 카드는 누구나 쓸 수 있다.
      */
     // 겹친 저장이 섞이지 않게 회원 행을 잠그고 한 트랜잭션으로 처리한다. 격리 수준은 recordResults 와 같은 이유
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -110,6 +110,9 @@ public class MemberService {
         for (CardIdDto card : cards) {
             deck.add(Optional.ofNullable(card).map(CardIdDto::id).flatMap(cardRepository::findById)
                     .orElseThrow(() -> ApiException.badRequest("INVALID_DECK", "존재하지 않는 카드입니다.")));
+        }
+        if (deck.stream().map(CardEntity::getId).distinct().count() < deck.size()) {
+            throw ApiException.badRequest("INVALID_DECK", "같은 카드는 한 장만 넣을 수 있습니다.");
         }
         Member member = memberRepository.findWithLockById(SecurityUtil.getCurrentMemberId()).orElseThrow();
         deckRepository.deleteAllByMemberId(member.getId());
