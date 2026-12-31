@@ -125,7 +125,7 @@ public class RoomManager {
 		if (!connections.isCurrent(connection)) return;
 		RoomInfo room = rooms.get(connection.getMemberId());
 		if (room == null || room.getRoomId() != roomId) return;
-		room.getOther(room.getPlayer(connection.getMemberId())).getConnection().send(message);
+		room.getOther(room.getPlayer(connection.getMemberId())).getConnection().sendIfNotBusy(message);
 	}
 
 	/** @return 게임이 끝났으면 그 방, 아니면 null */
@@ -161,9 +161,10 @@ public class RoomManager {
 					break;
 				}
 				me.setSelectedCards(cards);
+				boolean alreadyReady = room.getIsReady()[me.getIdx()];
 				if (ready(room, me, 2)) {
 					startAttackTurn(room);
-				} else {
+				} else if (!alreadyReady) {
 					other.getConnection().send(SocketMessages.of("otherReady", Map.of()));
 				}
 				break;
@@ -171,13 +172,17 @@ public class RoomManager {
 				handleSpell(room, other, data);
 				break;
 			case "combo": // 100% 달성 시 상대에게 콤보 발동을 알림
-				other.getConnection().send(SocketMessages.of("combo", Map.of()));
+				if (!room.isComboSent()) {
+					room.setComboSent(true);
+					other.getConnection().send(SocketMessages.of("combo", Map.of()));
+				}
 				break;
 			case "comboEnd", "spellEnd": // 카드 한 장의 영창이 끝남
 				if (!room.isCardScored()) { // 상대 화면의 정산 순서가 밀리지 않게 채운다
 					sendDamage(other, 0);
 				}
 				room.setCardScored(false);
+				room.setComboSent(false);
 				room.setCardIdx(room.getCardIdx() + 1);
 				other.getConnection().send(SocketMessages.of(event, Map.of()));
 				break;
@@ -267,6 +272,7 @@ public class RoomManager {
 		room.setCardCount(first.getSelectedCards().size() + second.getSelectedCards().size());
 		room.setCardIdx(0);
 		room.setCardScored(false);
+		room.setComboSent(false);
 		for (PlayerDto me : room.getPlayerList()) {
 			me.setCost(me.getCost() - me.getSelectedCards().stream().mapToInt(CardEntity::getCost).sum());
 			List<SelectedCardsDto> attackCards = new ArrayList<>();
@@ -282,7 +288,7 @@ public class RoomManager {
 	private void handleSpell(RoomInfo room, PlayerDto other, JsonNode data) {
 		JsonNode damage = data.path("damage");
 		if (damage.isNumber() && damage.doubleValue() == -1) { // 외우는 중인 글자 위치
-			other.getConnection().send(SocketMessages.of("otherSpell", Map.of("damage",
+			other.getConnection().sendIfNotBusy(SocketMessages.of("otherSpell", Map.of("damage",
 					Map.of("damage", -1, "transcriptIdx", Math.max(0, SocketMessages.getLong(data, "transcriptIdx"))))));
 		} else if (!room.isCardScored()) { // 카드 한 장의 정확도는 한 번만
 			room.setCardScored(true);

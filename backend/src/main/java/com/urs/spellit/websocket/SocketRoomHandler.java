@@ -1,10 +1,12 @@
 package com.urs.spellit.websocket;
 
 import com.urs.spellit.game.entity.CardEntity;
+import com.urs.spellit.common.util.KeyedRateLimiter;
 import com.urs.spellit.member.MemberRepository;
 import com.urs.spellit.member.MemberService;
 import com.urs.spellit.security.jwt.AccessTokenService;
 import com.urs.spellit.security.jwt.AccessTokenService.AuthenticatedMember;
+import com.urs.spellit.security.token.TokensRevokedEvent;
 import com.urs.spellit.websocket.dto.PlayerDto;
 import com.urs.spellit.websocket.dto.RoomInfo;
 import jakarta.annotation.PostConstruct;
@@ -16,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import tools.jackson.core.JacksonException;
@@ -52,6 +55,8 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 	@Value("${socket.idle-timeout}")
 	private Duration idleTimeout;
 
+	// 화면을 누를 때마다 한 번씩 보내는 이벤트. 다시 접속해도 이어서 센다
+	private final KeyedRateLimiter<Long> lobbyLimiter = new KeyedRateLimiter<>(30, 1, 10_000, System::nanoTime);
 	private final Map<String, SocketConnection> connections = new ConcurrentHashMap<>(); // 인증 전 소켓 포함
 	private final ScheduledExecutorService scheduler =
 			Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("socket-check").daemon().factory());
@@ -83,6 +88,11 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 		SocketConnection connection = connections.get(session.getId());
 		if (connection == null || connection.isClosing()) return;
 		connection.received();
+		if (!connection.allowMessage()) {
+			logger.warn("메시지를 너무 많이 보낸 소켓을 닫았습니다. memberId : {}", connection.getMemberId());
+			close(connection, CloseStatus.POLICY_VIOLATION);
+			return;
+		}
 		JsonNode input;
 		try {
 			input = SocketMessages.parse(message.getPayload());
@@ -139,6 +149,18 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 		if (!connections.containsValue(connection)) roomManager.disconnect(connection);
 	}
 
+	/** 로그아웃한 회원의 소켓은 닫고, 비밀번호를 바꾼 회원의 소켓은 새 토큰으로 다시 인증하게 한다 */
+	@TransactionalEventListener
+	public void onTokensRevoked(TokensRevokedEvent event) {
+		SocketConnection connection = connectionRegistry.get(event.memberId());
+		if (connection == null) return;
+		if (event.loggedOut()) {
+			close(connection, UNAUTHORIZED);
+		} else {
+			connection.revokeToken();
+		}
+	}
+
 	private void handleEvent(SocketConnection connection, String event, JsonNode input) {
 		long memberId = connection.getMemberId();
 		long claimedId = SocketMessages.getLong(input, "memberId");
@@ -182,6 +204,10 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 	private void relayVoiceSignal(SocketConnection connection, long roomId, JsonNode data) {
 		if (!connection.allowVoiceSignal() || data.isMissingNode()) return;
 		TextMessage message = SocketMessages.of("voiceSignal", data);
+		if (!SocketMessages.isWellFormed(data.toString())) {
+			reject(connection, "잘못된 문자가 들어 있습니다.");
+			return;
+		}
 		if (message.getPayload().length() > MAX_VOICE_SIGNAL_SIZE) {
 			reject(connection, "음성 연결 정보가 너무 깁니다.");
 			return;
@@ -191,12 +217,16 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 
 	private void handleLobbyEvent(SocketConnection connection, String event, long roomId, long otherId, JsonNode data) {
 		long memberId = connection.getMemberId();
+		if (!lobbyLimiter.tryAcquire(memberId)) {
+			reject(connection, "잠시 후 다시 시도해 주세요.");
+			return;
+		}
 		switch (event) {
 			case "matchStart": // 빠른 매치 눌렀을 때
 				roomManager.quickMatch(getPlayer(connection));
 				break;
-			case "matchRequest": // 친구랑 매치
-				roomManager.invite(getPlayer(connection), otherId);
+			case "matchRequest": // 친구랑 매치. 친구가 아니면 접속하지 않은 사람에게 신청한 것과 같다
+				roomManager.invite(getPlayer(connection), memberService.isFriend(memberId, otherId) ? otherId : 0);
 				break;
 			case "matchResponse":
 				if (data.path("response").asBoolean(false)) {
@@ -206,11 +236,15 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 				}
 				break;
 			case "friendRequest", "friendResponse":
+				// 화면은 REST 로 저장한 뒤에 이 알림을 보낸다
+				if (!(event.equals("friendRequest") ? memberService.hasRequestedFriend(memberId, otherId)
+						: memberService.isFriend(memberId, otherId))) break;
 				Map<String, Object> infoMap = new HashMap<>();
 				infoMap.put("memberId", memberId);
 				if (event.equals("friendResponse")) infoMap.put("nickname", connection.getNickname());
-				infoMap.put("friend", memberService.findMemberInfoById(memberId));
-				connectionRegistry.send(otherId, SocketMessages.of(event, infoMap));
+				infoMap.put("friend", memberService.findPublicInfo(memberId));
+				SocketConnection other = connectionRegistry.get(otherId);
+				if (other != null) other.sendIfNotBusy(SocketMessages.of(event, infoMap));
 				break;
 		}
 	}

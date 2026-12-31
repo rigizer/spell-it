@@ -74,6 +74,23 @@ class SocketConnectionTest {
 	}
 
 	@Test
+	@DisplayName("상대가 아무리 많이 보내도 받는 쪽은 끊기지 않고 중요한 메시지를 받을 자리가 남는다")
+	void dropsRelayedMessagesInsteadOfClosing() throws Exception {
+		CountDownLatch stuck = new CountDownLatch(1);
+		doAnswer(invocation -> {
+			stuck.await();
+			return null;
+		}).when(session).sendMessage(any());
+
+		for (int i = 0; i < SocketConnection.MAX_PENDING_MESSAGES * 3; i++) connection.sendIfNotBusy(new TextMessage("x"));
+		connection.send(new TextMessage("중요"));
+
+		assertThat(connection.isClosing()).isFalse();
+		stuck.countDown();
+		verify(session, timeout(5000)).sendMessage(new TextMessage("중요"));
+	}
+
+	@Test
 	@DisplayName("전송에 실패하면 소켓을 닫는다")
 	void closesWhenSendingFails() throws Exception {
 		doThrow(new IOException("broken pipe")).when(session).sendMessage(any());

@@ -5,6 +5,7 @@ import modalBackgroundImg from '@/assets/profile/modalBody.svg'
 import { UserType } from '@/utils/Types';
 import { Sound } from '@/store/music';
 import API from '@/utils/API';
+import { apiErrorMessage } from '@/utils/apiError';
 
 type Props = {
     closeModal: Function,
@@ -30,7 +31,7 @@ function Modal({ closeModal, user, modProp, modifyMyInfo }: Props) {
                 modifyMyInfo(nickname, profileMsg);
                 closeModal();
             }).catch(err => {
-                alert('정보 변경에 실패했습니다.');
+                alert(apiErrorMessage(err, '정보 변경에 실패했습니다.'));
             })
     }
 

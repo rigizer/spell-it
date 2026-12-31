@@ -10,5 +10,6 @@ public interface FriendRepository extends JpaRepository<Friend,Long> {
     Set<Friend> findByMember_Id(Long id);
     List<Friend> findAllByMemberId(Long memberId);
     List<Friend> findAllByMyId(Long myId);
+    boolean existsByMyIdAndFriendId(Long myId, Long friendId);
     List<Friend> findAllByFriendId(Long currentMemberId);
 }

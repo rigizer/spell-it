@@ -230,7 +230,6 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
       const f = info.friend;
       const friend: UserEntityType = {
         deck: [],
-        email: f.email,
         exp: f.exp,
         gameCharacterEntity: f.gameCharacter,
         id: f.id,
@@ -250,7 +249,6 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
       const f = info.friend;
       const friend: UserEntityType = {
         deck: [],
-        email: f.email,
         exp: f.exp,
         gameCharacterEntity: f.gameCharacter,
         id: f.id,
@@ -280,7 +278,6 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
       const f = info.friend;
       const friend: UserEntityType = {
         deck: [],
-        email: f.email,
         exp: f.exp,
         gameCharacterEntity: f.gameCharacter,
         id: f.memberId,

@@ -1,4 +1,4 @@
-package com.urs.spellit.websocket;
+package com.urs.spellit.common.util;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

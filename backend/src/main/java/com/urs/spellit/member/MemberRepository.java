@@ -20,15 +20,24 @@ public interface MemberRepository extends JpaRepository<Member,Long> {
     Optional<Member> findByNickname(String nickname);
 
     boolean existsByNickname(String nickname);
+    boolean existsByNicknameAndIdNot(String nickname, Long id);
+
+    @Query("select m.id from member m where m.email = :email")
+    Optional<Long> findIdByEmail(@Param("email") String email);
+
+    interface MemberLogin {
+        String getNickname();
+        String getRefreshToken();
+    }
 
     /** 로그아웃(Refresh Token 삭제)하거나 탈퇴한 회원이면 비어 있다 */
     @Query("""
-            select m.nickname from member m
+            select m.nickname as nickname, r.value as refreshToken from member m, RefreshToken r
             where m.id = :memberId
               and (m.isDeleted is null or m.isDeleted = false)
-              and exists (select 1 from RefreshToken r where r.key = :tokenKey)
+              and r.key = :tokenKey
             """)
-    Optional<String> findNicknameOfLoggedInMember(@Param("memberId") long memberId, @Param("tokenKey") String tokenKey);
+    Optional<MemberLogin> findLoginOfMember(@Param("memberId") long memberId, @Param("tokenKey") String tokenKey);
 
     // 전적 저장과 접속 상태 변경이 겹쳐도 서로 덮어쓰거나 실패하지 않게 한다
     @Lock(LockModeType.PESSIMISTIC_WRITE)

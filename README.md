@@ -155,6 +155,7 @@ bash deploy/deploy.sh local
 | `TURN_SECRET` | | 음성 채팅 중계 서버와 같은 비밀값. 비우면 음성 채팅 꺼짐 |
 | `TURN_HOST`, `TURN_PORT` | | 중계 서버 주소. 호스트를 비우면 접속한 사이트와 같은 호스트 (기본 포트: `3478`) |
 | `CORS_ALLOWED_ORIGIN` | | 기본값 `http://localhost:3000` |
+| `SWAGGER_ENABLED` | | `true`로 켜면 `/api/swagger-ui.html`에서 API 문서를 볼 수 있음. 로컬 개발용 (기본값: `false`) |
 
 ### 프론트 환경변수 (빌드 시점에 적용)
 

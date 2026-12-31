@@ -1,5 +1,6 @@
 package com.urs.spellit.member;
 
+import com.urs.spellit.common.exception.ApiException;
 import com.urs.spellit.common.util.SecurityUtil;
 import com.urs.spellit.game.CardRepository;
 import com.urs.spellit.game.DeckRepository;
@@ -12,18 +13,25 @@ import com.urs.spellit.member.model.entity.Friend;
 import com.urs.spellit.member.model.entity.FriendWaitEntity;
 import com.urs.spellit.member.model.entity.Member;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class MemberService {
-    private Logger log = LoggerFactory.getLogger(MemberService.class);
+    /** 화면(User/index.tsx)에서 고를 수 있는 카드 수와 같다 */
+    private static final int MAX_DECK_SIZE = 5;
+    /** 닉네임 길이 제한에 맞는 7자리 (36진수) */
+    private static final long MAX_WITHDRAWN_SUFFIX = 78_364_164_096L;
 
     private final GameService gameService;
     private final MemberRepository memberRepository;
@@ -32,39 +40,40 @@ public class MemberService {
     private final FriendWaitRepository friendWaitRepository;
     private final FriendRepository friendRepository;
 
-    public MemberResponseDto findMemberInfoById(Long memberId)
+    /** 본인의 정보 */
+    public MemberResponseDto findMyInfo(long memberId)
     {
-        Optional<Member> optional = memberRepository.findById(memberId);
-        if(optional.isEmpty()) {
-            throw new RuntimeException("로그인 유저 정보가 없습니다.");
-        }
-        MemberResponseDto member = MemberResponseDto.of(optional.get());
+        return findMemberInfo(memberId, MemberResponseDto::of);
+    }
+
+    /** 다른 회원에게 보여도 되는 정보 */
+    public MemberResponseDto findPublicInfo(long memberId)
+    {
+        return findMemberInfo(memberId, MemberResponseDto::publicOf);
+    }
+
+    private MemberResponseDto findMemberInfo(long memberId, Function<Member, MemberResponseDto> toResponse)
+    {
+        MemberResponseDto member = memberRepository.findById(memberId).map(toResponse).orElseThrow(MemberService::notFound);
         member.setDeck(this.getUserDeck(memberId));
         return member;
     }
-    /*public MemberResponseDto findMemberInfoByEmail(String email)
-    {
-        return memberRepository.findByEmail(email)
-                .map(MemberResponseDto::of)
-                .orElseThrow(()->new RuntimeException("유저 정보가 없습니다."));
-    }*/
-
 
     public List<CardEntity> getUserDeck(Long memberId) {
-        List<DeckEntity> deckEntities = deckRepository.findAllByMemberId(memberId);
-        List<CardEntity> deck = new ArrayList<>();
-        for(DeckEntity d : deckEntities) {
-            deck.add(d.getCard());
-        }
-        return deck;
+        // 예전에는 5장이 넘게 저장될 수 있었다
+        return deckRepository.findAllByMemberIdOrderById(memberId, Limit.of(MAX_DECK_SIZE)).stream()
+                .map(DeckEntity::getCard).collect(Collectors.toList());
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public GameCharacterEntity setMyCharacter(GameCharacterEntity gameCharacterEntity) {
-        GameCharacterEntity gameCharacter=gameService.getCharacter(gameCharacterEntity.getId()); //캐릭터ID에 대응하는 개체 (ex. 곽춘배)
-        Optional<Member> member=memberRepository.findById(SecurityUtil.getCurrentMemberId()); //id로 멤버레포의 멤버 찾음 (ex. 이재완)
-        member.get().changeGameCharacter(gameCharacter); //이재완의 gamecharacter = 곽춘배
-        memberRepository.save(member.get());
-        return gameCharacterEntity; //곽춘배 반환
+        Long id = gameCharacterEntity.getId();
+        GameCharacterEntity gameCharacter = id == null ? null : gameService.getCharacter(id); //캐릭터ID에 대응하는 개체 (ex. 곽춘배)
+        if (gameCharacter == null) {
+            throw ApiException.badRequest("INVALID_CHARACTER", "존재하지 않는 캐릭터입니다.");
+        }
+        memberRepository.findById(SecurityUtil.getCurrentMemberId()).orElseThrow().changeGameCharacter(gameCharacter);
+        return gameCharacter; //곽춘배 반환
     }
 
     public MemberRecordResponseDto getRecord()
@@ -87,33 +96,33 @@ public class MemberService {
                 memberRepository.findWithLockById(memberId).orElseThrow().changeRecord(result));
     }
 
-    public List<CardEntity> setUserDeck(List<CardEntity> cardEntities) {
-        long memberId = SecurityUtil.getCurrentMemberId();
-        Optional<Member> member=memberRepository.findById(memberId);
-        long count = deckRepository.countByMember_Id(memberId);
-        if(count > 0) deckRepository.deleteAllByMemberId(memberId);
-//        List<CardEntity> cards= new ArrayList<>();
-//        for(CardEntity cardEntity : cardEntities)
-//        {
-//            try {
-//                long cardId = cardEntity.getId();
-//                cards.add(cardRepository.findById(cardId));
-//            }
-//            catch(Exception e)
-//            {
-//                throw new RuntimeException("존재하지 않는 카드입니다.");
-//            }
-//        }
-        if(member.isEmpty()) return null; // null check
-        member.get().setUserDeck(DeckEntity.toDeck(deckRepository,member.get(),cardEntities));
-        memberRepository.save(member.get());
-        return this.getUserDeck(member.get().getId());
+    /**
+     * 덱 전체를 바꾼다. 카드를 하나씩 고를 때마다 저장하므로 5장보다 적거나 비어 있을 수 있고, 같은 카드를 여러 장 넣을 수 있다.
+     * 모든 카드는 누구나 쓸 수 있다.
+     */
+    // 겹친 저장이 섞이지 않게 회원 행을 잠그고 한 트랜잭션으로 처리한다. 격리 수준은 recordResults 와 같은 이유
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public List<CardEntity> setUserDeck(List<CardIdDto> cards) {
+        if (cards.size() > MAX_DECK_SIZE) {
+            throw ApiException.badRequest("INVALID_DECK", "카드는 %d장까지 고를 수 있습니다.".formatted(MAX_DECK_SIZE));
+        }
+        List<CardEntity> deck = new ArrayList<>();
+        for (CardIdDto card : cards) {
+            deck.add(Optional.ofNullable(card).map(CardIdDto::id).flatMap(cardRepository::findById)
+                    .orElseThrow(() -> ApiException.badRequest("INVALID_DECK", "존재하지 않는 카드입니다.")));
+        }
+        Member member = memberRepository.findWithLockById(SecurityUtil.getCurrentMemberId()).orElseThrow();
+        deckRepository.deleteAllByMemberId(member.getId());
+        DeckEntity.toDeck(deckRepository, member, deck);
+        return deck;
     }
 
     //친구 요청을 하는 입장
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public FriendWaitResponseDto addFriendWait(FriendWaitRequestDto friendWaitRequestDto) {
         Member me=memberRepository.findById(SecurityUtil.getCurrentMemberId()).get(); //나
         Long friendId=friendWaitRequestDto.getFriendId(); //친구Id
+        if(!memberRepository.existsById(friendId)) throw notFound();
         //Member friend=memberRepository.findById(friendId).get(); //친구
 
         List<FriendWaitEntity> friendWaitEntities=friendWaitRepository.findAllByMyId(friendId); //상대의 친구대기 리스트
@@ -145,6 +154,7 @@ public class MemberService {
     }
 
     //친구 수락을 하는 입장 (전제: 나의 친구대기창에 상대가 있음)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<FriendResponseDto> addFriend(FriendRequestDto friendRequestDto)
     {
         Long myId=SecurityUtil.getCurrentMemberId(); // 1
@@ -203,13 +213,31 @@ public class MemberService {
         return FriendResponseDto.responseRelation(addFriend,addMe);
     }
 
-    public List<FriendResponseDto> getFriendList()
+    public List<FriendInfoDto> getFriendList()
     {
-        Long myId=SecurityUtil.getCurrentMemberId();
-        List<Friend> friends=friendRepository.findAllByMemberId(myId);
-        return FriendResponseDto.responseList(friends);
+        return friendRepository.findAllByMyId(SecurityUtil.getCurrentMemberId()).stream()
+                .map(friend -> FriendInfoDto.of(friend.getMember())).toList();
     }
 
+    /** 나에게 친구 요청을 보낸 사람들 */
+    public List<FriendInfoDto> getFriendWaitList()
+    {
+        return friendWaitRepository.findAllByMyId(SecurityUtil.getCurrentMemberId()).stream()
+                .map(wait -> FriendInfoDto.of(wait.getMember())).toList();
+    }
+
+    public boolean isFriend(long memberId, long otherId)
+    {
+        return friendRepository.existsByMyIdAndFriendId(otherId, memberId);
+    }
+
+    /** 내가 상대에게 친구 요청을 보내고 아직 답을 받지 못했는지 */
+    public boolean hasRequestedFriend(long memberId, long otherId)
+    {
+        return friendWaitRepository.existsByMyIdAndFriendId(otherId, memberId);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Boolean deleteFriend(Long friendId)
     {
         Long myId=SecurityUtil.getCurrentMemberId();
@@ -263,18 +291,43 @@ public class MemberService {
         return friendRepository.findAllByMyId(memberId).stream().map(Friend::getFriendId).toList();
     }
 
-    public int updateMemberInfoById(MemberUpdateRequestDto murDto) {
-        Optional<Member> memberOpt = memberRepository.findById(SecurityUtil.getCurrentMemberId());
-        if(memberOpt.isEmpty()) return 0;
-        try {
-            Member member = memberOpt.get();
-            member.setNickname(murDto.getNickname());
-            member.setProfileMsg(murDto.getProfileMsg());
-            memberRepository.save(member);
-            return 1;
-        }catch(Exception e) {
-            e.printStackTrace();
-            return 2;
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void updateMemberInfoById(MemberUpdateRequestDto murDto) {
+        Member member = memberRepository.findById(SecurityUtil.getCurrentMemberId()).orElseThrow(MemberService::notFound);
+        // 화면은 상태 메시지만 바꿔도 지금 닉네임을 함께 보낸다. 예전에 정한 닉네임은 규칙에 맞지 않아도 그대로 쓸 수 있다
+        if (!member.getNickname().equals(murDto.getNickname())) {
+            MemberRules.checkNickname(murDto.getNickname());
+            if (memberRepository.existsByNicknameAndIdNot(murDto.getNickname(), member.getId())) throw duplicateNickname();
         }
+        MemberRules.checkText(murDto.getProfileMsg());
+        member.setNickname(murDto.getNickname());
+        member.setProfileMsg(murDto.getProfileMsg());
+        try {
+            memberRepository.flush();
+        } catch (DataIntegrityViolationException e) { // 같은 닉네임으로 동시에 바꿈
+            throw duplicateNickname();
+        }
+    }
+
+    /** 닉네임은 겹칠 수 없으므로 탈퇴한 회원마다 다른 값으로 바꿔, 쓰던 닉네임을 다른 사람이 쓸 수 있게 한다 */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void withdraw(long memberId) {
+        Member member = memberRepository.findWithLockById(memberId).orElseThrow();
+        String nickname = MemberRules.WITHDRAWN_PREFIX + Long.toString(memberId, 36);
+        // 이 규칙이 생기기 전에 누가 같은 닉네임을 정했으면 다른 값을 쓴다
+        while (memberRepository.existsByNicknameAndIdNot(nickname, memberId)) {
+            nickname = MemberRules.WITHDRAWN_PREFIX
+                    + Long.toString(ThreadLocalRandom.current().nextLong(MAX_WITHDRAWN_SUFFIX), 36);
+        }
+        member.changeNickname(nickname);
+        member.changeIsDeleted(true);
+    }
+
+    public static ApiException duplicateNickname() {
+        return new ApiException(HttpStatus.CONFLICT, "DUPLICATE_NICKNAME", "이미 사용 중인 닉네임입니다.");
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "MEMBER_NOT_FOUND", "존재하지 않는 회원입니다.");
     }
 }

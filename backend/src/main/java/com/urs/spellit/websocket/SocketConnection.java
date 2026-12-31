@@ -1,5 +1,6 @@
 package com.urs.spellit.websocket;
 
+import com.urs.spellit.common.util.RateLimiter;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -27,6 +28,8 @@ public class SocketConnection {
 	private volatile String nickname;
 	private volatile Instant tokenExpiresAt;
 
+	// 가장 많이 보내는 이벤트는 음성 인식이 한꺼번에 알려주는 영창 위치다. 가장 긴 주문이 55자이고 글자마다 한 번만 보낸다
+	private final RateLimiter messageLimiter = new RateLimiter(600, 60, System::nanoTime);
 	// 연결 한 번에 후보 주소 등 수십 개가 한꺼번에 오간다
 	private final RateLimiter voiceSignalLimiter = new RateLimiter(100, 10, System::nanoTime);
 
@@ -58,6 +61,16 @@ public class SocketConnection {
 
 	public boolean isTokenExpired() {
 		return !Instant.now().isBefore(tokenExpiresAt);
+	}
+
+	/** 비밀번호를 바꿔 토큰이 무효가 되었다. 새 토큰으로 다시 인증하기 전에는 만료된 것과 같다 */
+	void revokeToken() {
+		tokenExpiresAt = Instant.MIN;
+	}
+
+	/** @return 정상적인 클라이언트가 보낼 수 없을 만큼 많이 보냈으면 false */
+	boolean allowMessage() {
+		return messageLimiter.tryAcquire();
 	}
 
 	boolean allowVoiceSignal() {
@@ -97,6 +110,11 @@ public class SocketConnection {
 		}
 		pending.add(message);
 		startSending();
+	}
+
+	/** 상대가 보낸 만큼 전달되는 메시지. 밀려 있으면 버려서, 상대 때문에 이 소켓이 끊기지 않게 한다 */
+	public synchronized void sendIfNotBusy(WebSocketMessage<?> message) {
+		if (pending.size() < MAX_PENDING_MESSAGES / 2) send(message);
 	}
 
 	/** 이미 넣은 메시지까지 보낸 뒤에 닫는다 */
