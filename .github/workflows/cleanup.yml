@@ -1,0 +1,39 @@
+name: Remove unused MySQL image (one-off)
+on:
+  push:
+    branches: [chore/remove-mysql-image]
+permissions: {}
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove image
+        env:
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          H: ${{ secrets.SSH_HOST }}
+          P: ${{ secrets.SSH_PORT }}
+          U: ${{ secrets.SSH_USER }}
+        run: |
+          umask 077; mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/k
+          printf '%s\n' "$HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/k -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -p "$P" "$U@$H" bash -s <<'EOF'
+          set -u
+          db=$(docker inspect spell-it-db-1 --format '{{.Config.Image}} {{.State.Health.Status}}')
+          echo "OUT 현재 DB: $db"
+          if [ "$db" != "mariadb:latest healthy" ]; then echo "OUT MariaDB 가 정상이 아니어서 중단"; exit 1; fi
+          used=$(docker ps -aq --filter ancestor=mysql:8.0 | wc -l)
+          echo "OUT mysql:8.0 을 쓰는 컨테이너: $used"
+          if ! docker image inspect mysql:8.0 >/dev/null 2>&1; then echo "OUT mysql:8.0 이미지가 이미 없음"
+          elif [ "$used" = 0 ]; then docker rmi mysql:8.0 | sed -n '1s/^/OUT /p'
+          else echo "OUT 사용 중이라 지우지 않음"; exit 1; fi
+          echo "OUT 남은 mysql 이미지: $(docker images -q mysql | wc -l)"
+          docker ps --filter name=spell-it- --format 'OUT {{.Names}} {{.Status}}'
+          docker volume ls --filter name=spell-it_ --format 'OUT volume {{.Name}}'
+          port=$(sed -n 's/^HOST_PORT=//p' ~/Desktop/docker/spell-it/.env)
+          echo "OUT 화면 $(curl -s -o /dev/null -w '%{http_code}' localhost:$port/) / API $(curl -s -o /dev/null -w '%{http_code}' localhost:$port/api/healthcheck)"
+          curl -s -m 3 -o /dev/null -w 'OUT 웹소켓 %{http_code}\n' localhost:$port/api/socket -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' || true
+          docker stats --no-stream --format 'OUT mem {{.Name}} {{.MemUsage}}' | grep ' spell-it-'
+          EOF
