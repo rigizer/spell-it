@@ -23,6 +23,12 @@ services:
       timeout: 5s
       retries: 30
       start_period: 60s
+    # 큰 변경을 디스크에 다 쓰고 멈출 시간을 준다
+    stop_grace_period: 1m
+    # 공식 이미지의 시작 스크립트가 데이터 폴더의 소유자를 맞추고 mysql 계정으로 바꾸는 데 쓰는 권한만 남긴다
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
     logging: &logging
       driver: json-file
       options:
@@ -46,6 +52,10 @@ services:
       TURN_SECRET: ${TURN_SECRET:-}
       TURN_HOST: ${TURN_HOST:-}
       TURN_PORT: ${TURN_PORT:-3478}
+    read_only: true
+    tmpfs: ["/tmp:size=128m"] # 내장 톰캣의 작업 폴더와 업로드 임시 파일
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
 
   frontend:
@@ -55,6 +65,11 @@ services:
       - backend
     ports:
       - "${HOST_PORT:-18080}:80"
+    read_only: true
+    tmpfs: ["/tmp:size=16m", "/run:size=1m", "/var/cache/nginx:size=64m"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, NET_BIND_SERVICE, SETGID, SETUID] # 80 번 포트를 열고 작업 프로세스는 nginx 계정으로 실행
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
 
   # 콤보 턴의 음성 감정 분석. 없어도 게임은 진행되므로 다른 서비스가 의존하지 않는다.
