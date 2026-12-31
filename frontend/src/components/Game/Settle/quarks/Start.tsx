@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useEffect } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { BatchedRenderer, QuarksLoader } from "three.quarks";
+import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
 
 interface Props {
@@ -18,7 +18,7 @@ const Start: React.FC<Props> = ({
 }: Props) => {
   const { size } = useThree();
   const sceneRef = useRef<Group>(null);
-  const batchSystemRef = useRef<BatchedRenderer>();
+  const batchSystemRef = useRef<BatchedRenderer | null>(null);
 
   // scene 렌더링
   useLayoutEffect(() => {
@@ -81,20 +81,13 @@ const Start: React.FC<Props> = ({
 
   // 사운드
   useEffect(() => {
-    let audio: HTMLAudioElement | null = null;
-    let spell: HTMLAudioElement | null = null;
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       if (isStart) {
-        spell = new Audio("/bgm/startspell.mp3");
+        const spell = new Audio("/bgm/startspell.mp3");
         spell.play();
       }
-      return () => {
-        if (audio) {
-          audio.pause();
-          audio.currentTime = 0;
-        }
-      };
     }, 500);
+    return () => clearTimeout(timer);
   }, [isStart]);
 
   return (

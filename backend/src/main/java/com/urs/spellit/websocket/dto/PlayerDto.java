@@ -4,8 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.urs.spellit.game.entity.CardEntity;
 import com.urs.spellit.game.entity.GameCharacterEntity;
 import com.urs.spellit.member.model.entity.Member;
+import com.urs.spellit.websocket.SocketConnection;
 import lombok.*;
-import org.springframework.web.socket.WebSocketSession;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +17,7 @@ import java.util.List;
 @Builder
 public class PlayerDto {
 	@JsonIgnore
-	private WebSocketSession session;
+	private SocketConnection connection;
 	private long memberId;
 	private int hp;
 	private String nickname;
@@ -37,9 +37,9 @@ public class PlayerDto {
 	private boolean defence;
 	private Object myObj;
 
-	public static PlayerDto makePlayerDto(WebSocketSession session, Member member) {
+	public static PlayerDto makePlayerDto(SocketConnection connection, Member member) {
 		return PlayerDto.builder()
-				.session(session)
+				.connection(connection)
 				.memberId(member.getId())
 				.hp(500) // 프론트 defaultHp 와 같은 값
 				.nickname(member.getNickname())

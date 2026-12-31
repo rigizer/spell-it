@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import API from "@/utils/API"
 
 import { UserType, DeckType } from '@/utils/Types';
@@ -19,6 +19,7 @@ import Card from './Card';
 import Modal from './Modal';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
+import { assetImage } from '@/utils/assets';
 
 
 const Profile = () => {
@@ -123,7 +124,7 @@ const Profile = () => {
               <button className={`${style.deckBtn} ${style.characterkBtn}`}>
                 {user.gameCharacter && (
                   <img
-                    src={require(`../../assets/character/${user.gameCharacter?.englishName}_portrait.png`)}
+                    src={assetImage(`character/${user.gameCharacter?.englishName}_portrait.png`)}
                     alt="portrait"
                   />
                 )}

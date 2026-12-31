@@ -1,7 +1,7 @@
 import './Result.css';
 import { RootState } from "@/store"
 import { useDispatch, useSelector } from "react-redux"
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import API from '@/utils/API';
 import { WebSocketContext } from '@/store/websocket';
 import { useContext, useEffect, useState } from "react";
@@ -15,6 +15,7 @@ import friendaddBtn from "../../../assets/result/friendaddBtn.png";
 import { playerActions } from "@/store/player";
 import { gameActions } from "@/store/game";
 import { Sound } from '@/store/music';
+import { assetImage } from '@/utils/assets';
 
 const Result = () => {
   const navigate = useNavigate();
@@ -136,7 +137,7 @@ const Result = () => {
     <div className="result-bg">
       <div className="resultBox">
         <div className="playerCharcter">
-          <img style={{width: '650px', height: '800px'}} src={require(`../../../assets/character/${p1Character}_${imgsrc}.png`)} alt="" />
+          <img style={{width: '650px', height: '800px'}} src={assetImage(`character/${p1Character}_${imgsrc}.png`)} alt="" />
         </div>
         <div className="blueframeBox">
           <div className="p1Exp">
@@ -147,13 +148,13 @@ const Result = () => {
           <div className="expBar"></div>
           <div className="expGage" style={{width: `${updateExp}px`}}></div>
           <img className="blueframe" src={blueframe} alt="" />
-          <img className="result" src={require(`../../../assets/result/${result}Img.png`)} alt="" />
+          <img className="result" src={assetImage(`result/${result}Img.png`)} alt="" />
           <div className="turns">
             <img src={turnsImg} alt="" />
             <h2>{turnCount}</h2>
           </div>
           <div className="p2Box">
-            <img className="portraitImg" src={require(`../../../assets/character/${p2Character}_portrait.png`)} alt="" />
+            <img className="portraitImg" src={assetImage(`character/${p2Character}_portrait.png`)} alt="" />
             <div className="levelCircle"><p>Lv. {p2Info?.level}</p></div>
             <div className="p2Items">
               <div>

@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
 import { useRef, useEffect } from "react";
+import type { ThreeElements } from '@react-three/fiber';
+import { createTimers } from '@/utils/timers';
 
 type AllGLTFResult = GLTF & {
   nodes: {
@@ -22,10 +24,10 @@ interface Props {
   turn: boolean;
 }
 
-export function CBDefault1(props: Props & JSX.IntrinsicElements["group"]) {
+export function CBDefault1(props: Props & ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/settleglb/CB_default.glb"
-  ) as AllGLTFResult;
+  ) as unknown as AllGLTFResult;
 
   // const originalColor = useRef<THREE.Color>(materials.CB_default.color.clone());
 	const originalColor = useRef<THREE.Color>(new THREE.Color().setRGB(1, 1, 1));
@@ -86,18 +88,20 @@ export function CBDefault1(props: Props & JSX.IntrinsicElements["group"]) {
     if (props.turn === false) {
       let attacked: HTMLAudioElement | null = null;
       if (props.isSpell) {
-        setTimeout(() => {
-          const test = setInterval(() => {
+        const timers = createTimers();
+        timers.after(() => {
+          const test = timers.every(() => {
             if (props.isSpell) {
               attacked = new Audio("/bgm/damaged.mp3");
               attacked.play();
             }
           }, 500);
-          setTimeout(() => {
+          timers.after(() => {
             clearInterval(test);
             attacked = null;
           }, 2000);
         }, 1500);
+        return timers.clear;
       }
     }
   }, [props.isSpell]);
@@ -118,10 +122,10 @@ export function CBDefault1(props: Props & JSX.IntrinsicElements["group"]) {
   );
 }
 
-export function AKDefault1(props: Props & JSX.IntrinsicElements["group"]) {
+export function AKDefault1(props: Props & ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/settleglb/AK_default.glb"
-  ) as AllGLTFResult;
+  ) as unknown as AllGLTFResult;
 
   // const originalColor = useRef<THREE.Color>(materials.AK_default.color.clone());
   const originalColor = useRef<THREE.Color>(new THREE.Color().setRGB(1, 1, 1));
@@ -189,18 +193,20 @@ export function AKDefault1(props: Props & JSX.IntrinsicElements["group"]) {
     if (!props.turn) {
       let attacked: HTMLAudioElement | null = null;
       if (props.isSpell) {
-        setTimeout(() => {
-          const test = setInterval(() => {
+        const timers = createTimers();
+        timers.after(() => {
+          const test = timers.every(() => {
             if (props.isSpell) {
               attacked = new Audio("/bgm/damaged.mp3");
               attacked.play();
             }
           }, 500);
-          setTimeout(() => {
+          timers.after(() => {
             clearInterval(test);
             attacked = null;
           }, 2000);
         }, 1500);
+        return timers.clear;
       }
     }
   }, [props.isSpell]);
@@ -222,10 +228,10 @@ export function AKDefault1(props: Props & JSX.IntrinsicElements["group"]) {
   );
 }
 
-export function LUNADefault1(props: Props & JSX.IntrinsicElements["group"]) {
+export function LUNADefault1(props: Props & ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/settleglb/LUNA_default.glb"
-  ) as AllGLTFResult;
+  ) as unknown as AllGLTFResult;
 
   // 타격 관련 로직
   // 시각적 애니메이션
@@ -294,21 +300,23 @@ export function LUNADefault1(props: Props & JSX.IntrinsicElements["group"]) {
 
   // 사운드
   useEffect(() => {
-    if (props.turn) {
+    if (!props.turn) {
       let attacked: HTMLAudioElement | null = null;
       if (props.isSpell) {
-        setTimeout(() => {
-          const test = setInterval(() => {
+        const timers = createTimers();
+        timers.after(() => {
+          const test = timers.every(() => {
             if (props.isSpell) {
               attacked = new Audio("/bgm/damaged.mp3");
               attacked.play();
             }
           }, 500);
-          setTimeout(() => {
+          timers.after(() => {
             clearInterval(test);
             attacked = null;
           }, 2000);
         }, 1500);
+        return timers.clear;
       }
     }
   }, [props.isSpell]);

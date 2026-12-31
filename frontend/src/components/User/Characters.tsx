@@ -4,6 +4,7 @@ import { RootState } from '../../store/index';
 import { MouseEventHandler, useState } from 'react';
 import characterInfoFrame from '@/assets/ui/characterInfoFrame.svg'
 import { Sound } from '@/store/music';
+import { assetImage } from '@/utils/assets';
 
 type GameCharacterType = {
   id : number,
@@ -80,7 +81,7 @@ const Characters = ({ characters, selectCharacter }: PropsType) => {
             onMouseOver={() => { tooltipPop(index) }}
             onMouseOut={() => { tooltipRemove(index) }}>
             {/* {character.characterName} */}
-            <img className={(characterId === index + 1 ? `${style.characterImg} ${style.shadowCharacter}` : `${style.characterImg}`)} src={require(`../../assets/character/${character.englishName}_card.png`)} alt="" />
+            <img className={(characterId === index + 1 ? `${style.characterImg} ${style.shadowCharacter}` : `${style.characterImg}`)} src={assetImage(`character/${character.englishName}_card.png`)} alt="" />
             {/* <Card key={index} card={card.code}/> */}
           </div>
           {tooltipArr[index] && <div className={`${style.charcaterInfoContainer} ${style[character.englishName]}`} style={{

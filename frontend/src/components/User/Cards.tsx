@@ -1,7 +1,6 @@
 import { useRef, useEffect, useState, useContext } from "react";
 // import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import _ from 'lodash'
 import { RootState } from '@/store'
 import { MusicProvider, Sound } from '@/store/music';
 import Card from './Card'

@@ -1,7 +1,7 @@
 .box {
   width: 100wh;
   height: 100vh;
-  background-image: url("~@/assets/settle/battle-background.png");
+  background-image: url("@/assets/settle/battle-background.png");
   background-size: cover;
   position: relative;
 
@@ -10,7 +10,7 @@
 .box2 {
   width: 100wh;
   height: 100vh;
-  /* background-image: url("~@/assets/settle/battle-background.png");
+  /* background-image: url("@/assets/settle/battle-background.png");
   background-size: cover; */
   position: relative;
   /* animation: shakebg 0.2s infinite; */

@@ -1,6 +1,6 @@
 import react, { useState, useContext, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import attack, { attackActions } from "@/store/attack";
 import { RootState } from "@/store/";
 import { AttackType } from "@/utils/Types";
@@ -13,8 +13,9 @@ import player, { playerActions } from "@/store/player";
 import { settleActions } from "@/store/settle";
 import { gameActions } from "@/store/game";
 import Skills from "./Skills";
-import { dispose } from "@react-three/fiber";
-import API from "@/utils/API";
+import { assetImage } from '@/utils/assets';
+import { attackDamage, comboBonusPercent } from '@/utils/damage';
+import { createTimers } from '@/utils/timers';
 
 function Settle() {
   const dispatch = useDispatch();
@@ -50,6 +51,11 @@ function Settle() {
   );
   // console.log("percentList : ", percentList);
 
+  const p1Combo = useSelector((state: RootState) => state.settle.p1Combo);
+  const p2Combo = useSelector((state: RootState) => state.settle.p2Combo);
+  const p1Bonus = comboBonusPercent(p1Combo);
+  const p2Bonus = comboBonusPercent(p2Combo);
+
   // const settleTurn = useSelector((state: RootState) => state.game.settleTurn)
   
 	// const idx = useSelector((state: RootState) => (state.settle.idx));
@@ -60,186 +66,70 @@ function Settle() {
   // const aniStart = useSelector((state: RootState) => state.settle.aniStart);
   // console.log(aniStart, "아ㅣㄴ");
 
-  const token = sessionStorage.getItem("token");
-
 	const handleIdx = ()=> {
 		console.log("작동함?")
 		// dispatch(settleActions.addIdx())
 		setIdx((prev)=> prev+1)
 	}
 
+  // 여러 공격이 한꺼번에 적용되면 0 보다 작아질 수 있다. 너비가 음수면 막대가 줄지 않고 그대로 남는다
   const p1HpStyle = {
-    width: `${(p1Hp / defaultHP) * 385}px`,
+    width: `${(Math.max(p1Hp, 0) / defaultHP) * 385}px`,
     backgroundColor: p1Hp > 100 ? "#FFF500" : "#FF0000",
   };
   const p2HpStyle = {
-    width: `${(p2Hp / defaultHP) * 385}px`,
+    width: `${(Math.max(p2Hp, 0) / defaultHP) * 385}px`,
     backgroundColor: p2Hp > 100 ? "#FFF500" : "#FF0000",
   };
 
-  function settling(idx: number) {
-    console.log("정산중..");
-    let d = attacks[idx].card.damage * percentList[idx];
-    console.log("========");
-    console.log("d", d);
+  // 이번 턴의 idx 번째 공격이 주는 데미지
+  const damageOf = (idx: number) => {
+    const { card, isMine } = attacks[idx];
+    return attackDamage({
+      power: card.damage,
+      accuracy: percentList[idx],
+      combo: isMine ? p1Combo : p2Combo,
+      defended: isMine ? p2Deffense : p1Deffense,
+      hp: isMine ? p2Hp : p1Hp,
+    });
+  };
+
+  function settling(idx: number, timers: ReturnType<typeof createTimers>) {
+    console.log("데미지 : ", damageOf(idx));
 
     // 이펙트 사라지게 하기
     const spellEffect = document.querySelector(`.spellEffect-${idx}`);
-    setTimeout(() => {
+    timers.after(() => {
       spellEffect?.classList.add("hidden-effect");
-      setTimeout(() => {
-        // setStart(!start)
-        // canvas 실행
-        //   setIsCanvas(true);
-        //   dispatch(settleActions.setAniStart());
-
-        //   setTimeout(() => {
-        //     if (attacks[idx].isMine) {
-        //       console.log("내가 공격중!!");
-        //       if (p2Deffense) {
-        //         d = d / 2;
-        //       }
-        //       if (d >= p2Hp) {
-        //         d = p2Hp;
-        //       }
-        //       setTimeout(() => {
-        //         setIsCanvas(false);
-        //         console.log("???????");
-        //         dispatch(playerActions.p2HpDecrese(d));
-        //       }, 3000);
-        //     } else {
-        //       console.log("공격 당하는중,,");
-        //       if (p1Deffense) {
-        //         d = d / 2;
-        //       }
-        //       if (d >= p1Hp) {
-        //         d = p1Hp;
-        //       }
-        //       setTimeout(() => {
-        //         setIsCanvas(false);
-        //         dispatch(playerActions.p1HpDecrese(d));
-        //       }, 3000);
-        //     }
-        //     // 애니메이션 유지시간
-        //   }, 10000);
-        //   dispatch(settleActions.setAniStart());
-        // }, 1000);
-
-        // canvas 실행
-        setIsCanvas(true);
-        setTimeout(() => {
-          if (attacks[idx].isMine) {
-            console.log("내가 공격중!!");
-            if (p2Deffense) {
-              d = d * 0.8;
-            }
-            if (d >= p2Hp) {
-              d = p2Hp;
-            }
-          } else {
-            console.log("공격 당하는중,,");
-            if (p1Deffense) {
-              d = d * 0.8;
-            }
-            if (d >= p1Hp) {
-              d = p1Hp;
-            }
-          }
-        }, 15000);
-        console.log("===========");
-        console.log("데미지 : ", d);
-        console.log("===========");
-      }, 1000);
+      // canvas 실행
+      timers.after(() => setIsCanvas(true), 1000);
     }, 2000);
-    return d;
   }
 
   useEffect(() => {
     console.log("=========");
     console.log("idx : ", idx);
     console.log("=========");
-    let d: number = 0;
+    const timers = createTimers();
 
     if (idx < attacks.length) {
       console.log("아직 정산 진행중...");
-      d = settling(idx);
-      console.log("p1HP : ", p1Hp);
-      console.log("p2HP : ", p1Hp);
-
-      // idx 증가
-      //   setTimeout(() => {
-      //     dispatch(settleActions.setAniStart());
-      //     // setStart(!start)
-      //     setIdx(idx + 1);
-      //   }, 10000);
-      //   // 모든 스펠 정산 끝
-      // } else {
-      //   setTimeout(() => {
-      //     // 피가 한 사람이라도 없으면 result로 이동
-      //     if (p1Hp <= 0 || p2Hp <= 0) {
-      //       console.log("게임 끝!! Result로 이동해야지~");
-      //       send({
-      //         event: "gameOver",
-      //         roomId: roomId,
-      //         memberId: memberId,
-      //         data: {
-      //           hp: p1Hp,
-      //         },
-      //       });
-      //       // 피가 남아 있으면 ready 턴으로 이동
-      //     } else {
-      //       dispatch(settleActions.percentListClear());
-      //       dispatch(gameActions.endSettle());
-      //       console.log("Go to Next Turn!");
-      //       // send({
-      //       //     event: 'readyTurn',
-      //       //     roomId: roomId,
-      //       //     memberId: memberId,
-      //       //     data: ''
-      //       // })
-      //       send({
-      //         event: "gameOver",
-      //         roomId: roomId,
-      //         memberId: memberId,
-      //         data: {
-      //           hp: p1Hp,
-      //         },
-      //       });
-      //     }
-      //   }, 1000);
-      // }
-
-      // idx 증가
-      // setTimeout(() => {
-      //   setIdx(idx + 1);
-      // }, 15000);
+      settling(idx, timers);
       // 모든 스펠 정산 끝
     } else {
       let totalp1d = 0;
       let totalp2d = 0;
       for (let idx = 0; idx < attacks.length; idx++) {
-        let d = attacks[idx].card.damage * percentList[idx];
+        const d = damageOf(idx);
         if (attacks[idx].isMine) {
-          if (p2Deffense) {
-            d = d * 0.8;
-          }
-          if (d >= p2Hp) {
-            d = p2Hp;
-          }
           totalp2d += d;
           dispatch(playerActions.p2HpDecrese(d));
         } else {
-          if (p1Deffense) {
-            d = d * 0.8;
-          }
-          if (d >= p1Hp) {
-            d = p1Hp;
-          }
           totalp1d += d;
           dispatch(playerActions.p1HpDecrese(d));
         }
       }
-      setTimeout(() => {
+      timers.after(() => {
         // 피가 한 사람이라도 없으면 result로 이동
         if (p1Hp - totalp1d <= 0 || p2Hp - totalp2d <= 0) {
           console.log("게임 끝!! Result로 이동해야지~");
@@ -267,6 +157,7 @@ function Settle() {
         dispatch(settleActions.addTurnCount());
       }, 1000);
     }
+    return timers.clear;
   }, [idx]);
 
 	console.log(attacks, "attackS!!!!!!!!!!!!")
@@ -290,10 +181,12 @@ function Settle() {
             <div className="first-hp-box">
               <ProfileHp character={p1Character} level={p1Level}></ProfileHp>
               <div className="first-hp-bar" style={p1HpStyle}></div>
+              {p1Bonus > 0 && <div className="combo-bonus">콤보! 데미지 +{p1Bonus}%</div>}
             </div>
             <div className="second-hp-box">
               <ProfileHp character={p2Character} level={p2Level}></ProfileHp>
               <div className="second-hp-bar" style={p2HpStyle}></div>
+              {p2Bonus > 0 && <div className="combo-bonus">콤보! 데미지 +{p2Bonus}%</div>}
             </div>
           </div>
           <div className="settle-bottom-items">
@@ -306,7 +199,7 @@ function Settle() {
                         key={i}
                         style={{ height: "100px" }}
                         className={`spellEffect-${i}`}
-                        src={require(`../../../assets/effect/${attack.card.code}.png`)}
+                        src={assetImage(`effect/${attack.card.code}.png`)}
                         alt="없음,,"
                       />
                     );
@@ -316,7 +209,7 @@ function Settle() {
               <img
                 className="myCharacter"
                 style={{ width: "330px" }}
-                src={require(`../../../assets/character/${p1Character}_attack.png`)}
+                src={assetImage(`character/${p1Character}_attack.png`)}
                 alt=""
               />
             </div>
@@ -332,7 +225,7 @@ function Settle() {
                         key={i}
                         style={{ height: "100px" }}
                         className={`spellEffect-${i}`}
-                        src={require(`../../../assets/effect/${attack.card.code}.png`)}
+                        src={assetImage(`effect/${attack.card.code}.png`)}
                         alt="없음,,"
                       />
                     );
@@ -342,7 +235,7 @@ function Settle() {
               <img
                 className="yourCharacter"
                 style={{ width: "330px" }}
-                src={require(`../../../assets/character/${p2Character}_attack.png`)}
+                src={assetImage(`character/${p2Character}_attack.png`)}
                 alt=""
               />
             </div>

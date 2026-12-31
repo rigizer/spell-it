@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useEffect } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { BatchedRenderer, QuarksLoader } from "three.quarks";
+import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
 const Light1: React.FC<Props> = ({ handleSpell, isSpell }: Props) => {
   const { size } = useThree();
   const sceneRef = useRef<Group>(null);
-  const batchSystemRef = useRef<BatchedRenderer>();
+  const batchSystemRef = useRef<BatchedRenderer | null>(null);
 
   // scene 렌더링
   useLayoutEffect(() => {

@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -12,10 +13,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function BgImg(props: JSX.IntrinsicElements["group"]) {
+export default function BgImg(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/settleglb/bgimg.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
   return (
     <group {...props} dispose={null} scale={[8.6, 8.6, 8.6]}>
       <mesh

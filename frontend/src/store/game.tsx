@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { resetMatch } from './match';
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { AttackType } from "@/utils/Types";
 
@@ -154,6 +155,9 @@ const gameSlice = createSlice({
         console.log("spell idx +1 해줌");
       }
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(resetMatch, (state) => ({ ...initialGameState, attacks: state.attacks }));
   },
 });
 

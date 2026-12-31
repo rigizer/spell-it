@@ -1,11 +1,12 @@
 import { useState, FormEvent, ChangeEvent, useRef, useCallback, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { useDispatch } from 'react-redux'
 
 import { userActions } from '@/store/user'
 
 import './Login.css'
 import API from "@/utils/API"
+import { apiErrorMessage } from "@/utils/apiError"
 import Logo from '../../assets/ui/logo.png'
 
 
@@ -28,8 +29,8 @@ const Signup = () => {
   const [isPasswordConfirm, setIsPasswordConfirm] = useState<boolean>(false);
   const [signUpAvailable, setSignUpAvailable] = useState<boolean>(false);
 
-  const pw1 = useRef<HTMLInputElement>();
-  const pw2 = useRef<HTMLInputElement>();
+  const pw1 = useRef<HTMLInputElement>(undefined);
+  const pw2 = useRef<HTMLInputElement>(undefined);
 
 
 
@@ -81,7 +82,7 @@ const Signup = () => {
     } else {
       setSignUpAvailable(false);
     }
-  }, [email, password, passwordConfirm, nickname])
+  }, [emailAbailablity, isPasswordConfirm, nickname])
 
 
 
@@ -122,6 +123,7 @@ const Signup = () => {
       navigate('/login');
     }).catch((err) => {
       console.log(err)
+      alert(apiErrorMessage(err, '가입하지 못했습니다. 잠시 후 다시 시도해 주세요.'))
     })
     
   };

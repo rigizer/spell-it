@@ -12,8 +12,13 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 @RequiredArgsConstructor
 public class SocketConfigurer implements WebSocketConfigurer {
 	private final SocketRoomHandler socketRoomHandler;
+	private final SocketOriginInterceptor socketOriginInterceptor;
 	@Override
 	public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-		registry.addHandler(socketRoomHandler, "/socket").setAllowedOrigins("*");
+		// Origin 은 SocketOriginInterceptor 에서 검사한다.
+		// "*" 가 없으면 스프링이 포트와 프로토콜까지 비교해, HTTPS 프록시를 거친 정상 접속도 거부한다
+		registry.addHandler(socketRoomHandler, "/socket")
+				.addInterceptors(socketOriginInterceptor)
+				.setAllowedOrigins("*");
 	}
 }

@@ -1,8 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { resetMatch } from './match';
 import type { PayloadAction } from '@reduxjs/toolkit'
 
 // import type { PayloadAction } from '@reduxjs/toolkit'
-// import { useNavigate } from 'react-router-dom';
+// import { useNavigate } from 'react-router';
 
 
 type initialMatchingType = {
@@ -65,6 +66,9 @@ const matchingSlice = createSlice({
     // setOtherReady(state) {
     //   state.otherReady = true;
     // },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(resetMatch, () => initialMatchingState);
   },
 });
 

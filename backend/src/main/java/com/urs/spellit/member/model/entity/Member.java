@@ -5,15 +5,15 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.urs.spellit.common.model.BaseTimeEntity;
 import com.urs.spellit.game.entity.DeckEntity;
 import com.urs.spellit.game.entity.GameCharacterEntity;
-import com.urs.spellit.member.model.dto.MemberRecordRequestDto;
 import com.urs.spellit.security.auth.entity.Authority;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -91,6 +91,7 @@ public class Member extends BaseTimeEntity {
     private String startSpell;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR) // 기존 컬럼 타입(varchar) 유지, 없으면 enum 타입으로 바뀐다
     private Authority authority;
 
     public void changeIsDeleted(boolean isDeleted)
@@ -106,10 +107,9 @@ public class Member extends BaseTimeEntity {
     {
         this.gameCharacterEntity=gameCharacter;
     }
-    public void changeRecord(MemberRecordRequestDto memberRecordRequestDto)
+    public void changeRecord(String gameResult)
     {
         int expMax=1000;
-        String gameResult=memberRecordRequestDto.getPlayResult();
         int plusExp=0;
 
         if(gameResult.equals("win"))
@@ -129,6 +129,4 @@ public class Member extends BaseTimeEntity {
     }
     public void setUserDeck(List<DeckEntity> deckList) {this.deck=deckList;}
     public void changeFriendWaitList(List<FriendWaitEntity> friendWaitEntities){this.friendWaitEntities=friendWaitEntities;}
-
-    public void changePassword(PasswordEncoder passwordEncoder, String changPassword){this.password = passwordEncoder.encode(changPassword);}
 }

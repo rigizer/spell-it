@@ -44,6 +44,11 @@ UPDATE
     attribute1=VALUES(attribute1),
     attribute2=VALUES(attribute2);
 
+-- 예전 버전에서 탈퇴한 회원의 닉네임("null")을 지금 규칙(탈퇴# + 회원 id)으로 바꾼다. MemberService.withdraw 와 같은 값
+UPDATE IGNORE member
+SET nickname=CONCAT('탈퇴#', LOWER(CONV(member_id, 10, 36)))
+WHERE nickname='null' AND is_deleted=1;
+
 -- INSERT INTO `member`
 -- (member_id,mod_dt,reg_dt,authority,email,exp,is_deleted,is_online,level,nickname,password,play_count,profile_msg,win_count,character_id,draw_count,lose_count,start_spell)
 -- VALUES

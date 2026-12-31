@@ -2,7 +2,7 @@ package com.urs.spellit.game.entity;
 
 import lombok.*;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Entity(name = "game_character")
 @Data

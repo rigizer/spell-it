@@ -2,7 +2,8 @@ import * as THREE from "three";
 import React, { useRef, useState } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -13,10 +14,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function Model(props: JSX.IntrinsicElements["group"]) {
+export default function Model(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/logoutbutton.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
 
   const logoutRef = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);

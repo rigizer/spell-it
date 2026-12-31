@@ -306,3 +306,10 @@ vbody {
         left: 150vw;
     }
 }
+
+.voiceNotice {
+    margin-top: 16px;
+    font-size: medium;
+    line-height: 1.5;
+    white-space: nowrap;
+}

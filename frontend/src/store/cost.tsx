@@ -1,4 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { resetMatch } from './match';
 import type { PayloadAction } from '@reduxjs/toolkit'
 
 const initialCostState = {
@@ -27,6 +28,9 @@ const costSlice = createSlice({
     sub(state, action: PayloadAction<number>) {
       state.usedCost -= action.payload;
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(resetMatch, () => initialCostState);
   },
 });
 

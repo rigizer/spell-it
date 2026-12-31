@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useEffect } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { BatchedRenderer, QuarksLoader } from "three.quarks";
+import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
 import * as THREE from "three";
 import { useDispatch } from "react-redux";
 import { settleActions } from "@/store/settle";
+import { createTimers } from '@/utils/timers';
 
 interface Props {
   handleSpell: () => void;
@@ -25,7 +26,7 @@ const Light: React.FC<Props> = ({
 }: Props) => {
   const { size } = useThree();
   const sceneRef = useRef<Group>(null);
-  const batchSystemRef = useRef<BatchedRenderer>();
+  const batchSystemRef = useRef<BatchedRenderer | null>(null);
 
   // scene 렌더링
   useLayoutEffect(() => {
@@ -121,26 +122,23 @@ const Light: React.FC<Props> = ({
     }, 4500);
   }, []);
 
+  // 스킬이 끝나거나 화면을 벗어나면 겹쳐 재생 중인 소리까지 모두 멈춘다
   useEffect(() => {
-    let sound: HTMLAudioElement | null = null;
-    if (isSpell) {
-      const test = setInterval(() => {
-        sound = new Audio("/bgm/light.mp3");
-        sound.play();
-      }, 1200);
-      setTimeout(() => {
-        clearInterval(test);
-        sound = null;
-      }, 4000);
-    }
+    if (!isSpell) return;
+    const timers = createTimers();
+    const sounds: HTMLAudioElement[] = [];
+    const interval = timers.every(() => {
+      const sound = new Audio("/bgm/light.mp3");
+      sounds.push(sound);
+      sound.play().catch((error) => console.log("효과음 재생 중단", error));
+    }, 1200);
+    timers.after(() => clearInterval(interval), 4000);
 
     return () => {
-      if (sound) {
-        sound.pause();
-        sound.currentTime = 0;
-      }
+      timers.clear();
+      sounds.forEach((sound) => sound.pause());
     };
-  });
+  }, [isSpell]);
 
   return (
     <>

@@ -1,9 +1,11 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router";
 import { WebSocketProvider } from "./store/websocket";
 import { useSelector } from "react-redux";
 import { RootState } from "./store";
 import { MusicProvider } from "./store/music";
 
+import Notice from "./components/Modules/Notice";
+import LeaveGuard from "./components/Modules/LeaveGuard";
 import Home from "./components/Home";
 import Game from "./components/Game";
 import Matching from "./components/Matching";
@@ -15,8 +17,6 @@ import Profile from "./components/Profile";
 import Deck from './components/User';
 // 임시
 import Defense from "./components/Game/Defense";
-import Test from "./components/Test";
-import Particle from "./components/Test";
 import OtherSpell from './components/Game/Attack';
 // import Combo from "./components/Game/Attack/Combo";
 import NotFound404 from "./NotFound404";
@@ -47,16 +47,16 @@ function App() {
           <Route path="signup" element={<Signup />} />
           {/* <Route path="oath" element={<OAuth />} /> */}
           <Route path="profile/:id" element={<Profile />} />
-          <Route path="test" element={<Test/>}/>
           <Route path="settle" element={<Settle />} />
           <Route path="result" element={<Result />} />
           {/* <Route path="spell" element={<Spell />} /> */}
           <Route path="profile/:id" element={<Profile />} />
-          <Route path="particle" element={<Particle />} />
           <Route path="otherspell" element={<OtherSpell />} />
           {/* <Route path="combo" element={<Combo />} /> */}
           <Route path="*" element={<NotFound404 />} />
         </Routes>
+        <LeaveGuard />
+        <Notice />
         </BrowserRouter>
       </MusicProvider>
     </WebSocketProvider>

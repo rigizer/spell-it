@@ -14,7 +14,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { friendsActions } from '@/store/friends';
 import { RootState } from '@/store';
 import { WebSocketContext } from '@/store/websocket';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
+import { assetImage } from '@/utils/assets';
 
 type Props = {
   friend: UserEntityType,
@@ -62,9 +63,8 @@ function EachFriend({ friend, isFriend, acceptFriendRequest }: Props) {
         otherId: friend.id,
       }
     })
-    setTimeout(() => {
-      navigate('/matching');
-    }, 200);
+    // 거절이 먼저 도착하지 않도록 바로 이동한다
+    navigate('/matching');
   }
 
   function toProfile() {
@@ -77,7 +77,7 @@ function EachFriend({ friend, isFriend, acceptFriendRequest }: Props) {
         <div className={`${style.friendCharacterDiv}`}>
           <img
             className={`${style.friendCharacterImg}`}
-            src={require(`../../assets/character/${friend.gameCharacterEntity?.englishName}_portrait.png`)}
+            src={assetImage(`character/${friend.gameCharacterEntity?.englishName}_portrait.png`)}
             alt="portrait"
           />
         </div>

@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import React, { useRef, useState } from "react";
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils } from "three";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -14,10 +15,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function Ranking(props: JSX.IntrinsicElements["group"]) {
+export default function Ranking(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/ranking.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
 
   const rankingRef = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);

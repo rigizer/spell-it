@@ -2,7 +2,6 @@ import API from '@/utils/API';
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit' 
 import { DeckType } from '@/utils/Types'
-import { stringify } from 'querystring';
 
 
 type GameCharacterType = {
@@ -50,8 +49,6 @@ const userInitialState: userInitialType = {
   isOnline: false,
 }
 
-const token = sessionStorage.getItem("token");
-
 const userSlice = createSlice({
   name: 'index',
   initialState: userInitialState,
@@ -72,26 +69,13 @@ const userSlice = createSlice({
     },
     setDeck(state, action: PayloadAction<Array<DeckType>>) {
       state.deck = action.payload
-      /* API 요청 */
-      API.post('member/deck',
-      state.deck,
-      { headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` } })
     },
+    // 덱을 바꾸면 store/deckSaver 가 서버에 저장한다
     addCard(state, action: PayloadAction<DeckType>) {
-      console.log(token);
-      state.deck?.push(action.payload)
-      /* API 요청 */
-      API.post('member/deck',
-      state.deck,
-      { headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` } })
+      state.deck.push(action.payload)
     },
     removeCard(state, action: PayloadAction<number>) {
-      state.deck = state.deck.slice(0, action.payload).concat(state.deck.slice(action.payload + 1))
-      console.log(state.deck)
-      /* API 요청 */
-      API.post('member/deck',
-      state.deck,
-      { headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` } })
+      state.deck.splice(action.payload, 1)
     },
     setCharacter(state, action: PayloadAction<GameCharacterType>) {
       state.gameCharacter = action.payload;

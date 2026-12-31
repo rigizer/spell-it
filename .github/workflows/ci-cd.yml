@@ -1,5 +1,7 @@
 name: CI/CD
 
+# 공개 저장소이므로 외부 포크의 PR 도 실행된다. pull_request 이벤트에서는 포크에 secret 과 쓰기 권한이 전달되지 않는다.
+# 포크 코드가 secret 과 함께 실행되는 pull_request_target 은 쓰지 않는다.
 on:
   pull_request:
     branches: [main]
@@ -8,10 +10,14 @@ on:
     paths:
       - "frontend/**"
       - "backend/**"
+      - "ai/**"
       - "deploy/**"
       - ".github/workflows/ci-cd.yml"
   workflow_dispatch:
 
+# 테스트와 빌드는 외부 패키지의 코드를 실행하므로 읽기 권한만 준다.
+# packages: write 는 결과물을 받아 이미지로 만들어 올리기만 하는 *-image job 에만 준다.
+# 외부 액션은 태그가 바뀌어도 같은 코드가 실행되도록 커밋으로 고정한다.
 permissions:
   contents: read
 
@@ -23,9 +29,6 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
     services:
       mariadb:
         image: mariadb:latest
@@ -40,31 +43,58 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "11"
+          java-version: "25"
           cache: gradle
       - name: Test & build
         env:
           DB_USERNAME: root
           DB_PASSWORD: ci-only
         run: |
-          export JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
+          JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
+          export JWT_SECRET
           sh ./gradlew build --no-daemon
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend
+          path: backend/build/libs/spellit-0.0.1-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  backend-image:
+    needs: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend
+          path: backend/build/libs
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.ref == 'refs/heads/main'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build image (arm64)
-        uses: docker/build-push-action@v7
+      - name: Build image (amd64, arm64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: backend
-          platforms: linux/arm64
+          platforms: linux/amd64,linux/arm64
+          pull: true # 베이스 이미지의 보안 업데이트 반영
           provenance: false
           push: ${{ github.ref == 'refs/heads/main' }}
           tags: ghcr.io/rigizer/spell-it-backend:${{ github.sha }}
@@ -73,47 +103,144 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: "20"
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Test
+        run: npm test
       - name: Build
-        env:
-          # 기존 코드의 ESLint 경고로 빌드가 실패하지 않게 한다
-          CI: "false"
         run: npm run build
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend
+          path: frontend/build
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  frontend-image:
+    needs: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: frontend/build
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.ref == 'refs/heads/main'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build image (arm64)
-        uses: docker/build-push-action@v7
+      - name: Build image (amd64, arm64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: frontend
-          platforms: linux/arm64
+          platforms: linux/amd64,linux/arm64
+          pull: true # 베이스 이미지의 보안 업데이트 반영
           provenance: false
           push: ${{ github.ref == 'refs/heads/main' }}
           tags: ghcr.io/rigizer/spell-it-frontend:${{ github.sha }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
 
-  deploy:
-    needs: [backend, frontend]
-    if: github.ref == 'refs/heads/main'
+  ai-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # 운영 서버와 같은 arm64 에서도 직접 실행해 확인한다
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: ai/requirements*.txt
+      - run: pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+      - name: Test
+        run: python -m pytest -q
+      - name: Compare with the original model
+        # 가중치는 상류 저장소에서 받는다. 그쪽 사정으로 배포가 막히지 않게 결과만 보여 준다.
+        continue-on-error: true
+        env:
+          AI_TEST_MODEL_DIR: ${{ runner.temp }}
+        run: python -m pytest -q tests/test_weights.py -k original
+      - name: Run the image
+        run: |
+          docker build --pull -t ai-smoke .
+          docker run -d --name ai-smoke --read-only --cap-drop ALL -p 5000:5000 ai-smoke
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:5000/health && exit 0
+            sleep 1
+          done
+          docker logs ai-smoke
+          exit 1
+
+  ai-image:
+    needs: ai-test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build image (amd64, arm64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          # 내용이 같으면 레이어도 같아져, 서버가 배포할 때마다 전체를 다시 받지 않는다
+          SOURCE_DATE_EPOCH: "0"
+        with:
+          context: ai
+          platforms: linux/amd64,linux/arm64
+          pull: true # 베이스 이미지의 보안 업데이트 반영
+          provenance: false
+          outputs: type=image,push=${{ github.ref == 'refs/heads/main' }},rewrite-timestamp=true
+          tags: ghcr.io/rigizer/spell-it-ai:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+  deploy:
+    needs: [backend-image, frontend-image, ai-image]
+    # 감정 분석 서버는 없어도 게임이 진행되므로 ai 가 실패해도 배포한다
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.backend-image.result == 'success' && needs.frontend-image.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: read
@@ -123,7 +250,9 @@ jobs:
     env:
       REMOTE_DIR: Desktop/docker/spell-it
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Prepare SSH
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -158,11 +287,13 @@ jobs:
           EOF
       - name: Upload deploy files
         run: |
+          # shellcheck disable=SC2029
           ssh raspberrypi "mkdir -p ~/$REMOTE_DIR"
           scp deploy/compose.yml deploy/deploy.sh "raspberrypi:$REMOTE_DIR/"
       - name: Deploy
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # shellcheck disable=SC2029
           printf '%s' "$GHCR_TOKEN" | ssh raspberrypi \
             "bash ~/$REMOTE_DIR/deploy.sh '$GITHUB_SHA' '$GITHUB_ACTOR'"

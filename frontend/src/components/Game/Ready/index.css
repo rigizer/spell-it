@@ -95,6 +95,8 @@ body {
 
 .cards {
   position: relative;
+  /* 마우스를 올린 카드의 높은 z-index 가 화면 구석의 음성 채팅 버튼까지 덮지 않도록 한다 */
+  isolation: isolate;
   display: flex;
   justify-content: center;
 }

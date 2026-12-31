@@ -5,14 +5,14 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
-import org.springdoc.core.GroupedOpenApi;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springdoc.core.models.GroupedOpenApi;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/** 로컬 개발용 API 문서. SWAGGER_ENABLED=true 일 때만 켠다 */
 @Configuration
-//@EnableSwagger2
-@EnableAutoConfiguration
+@ConditionalOnProperty("springdoc.swagger-ui.enabled")
 public class SwaggerConfiguration {
 
     private final String version = "v1";
