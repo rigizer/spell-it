@@ -4,6 +4,7 @@ import {useEffect, useState} from 'react'
 import { useDispatch, useSelector } from 'react-redux';
 import EachFriend from './EachFriend';
 
+import '@/components/Modules/Lobby.css';
 import style from './Friend.module.css';
 import friendPopupFrameImg from '@/assets/ui/friendModal.svg';
 import addFriendIcon from '@/assets/ui/addFriend.svg';
@@ -46,23 +47,24 @@ function Friend({ openAddFriendModal, closeFriendPopup } : Props) {
     const { buttonClick, buttonClickOpt } = Sound();
 
     return (
-      <div className={`${style.friendPopupWindow}`}>
+      <div className={`${style.friendPopupWindow} lobby-frame`} role="dialog" aria-label="친구 목록">
         <img
           className={`${style.friendPopupFriendImg}`}
           src={friendPopupFrameImg}
-          alt="friendPopupFrameImg"
+          alt=""
             />
-            <div className={`${style.closeBtnDiv}`} onClick={() => { closeFriendPopup(); buttonClick() }}>
+            <button type="button" className={`plain-btn ${style.closeBtnDiv}`} aria-label="닫기" onClick={() => { closeFriendPopup(); buttonClick() }}>
                 <img src={closeBtn} className={`${style.closeBtn}`} alt=''></img>
-            </div>
+            </button>
         <div className={`${style.friendPopupContainer}`}>
           <div className={`${style.friendListTitle}`}>친구목록</div>
           <div className={`${style.friendUpperRow}`}>
             <button
               className={`${style.friendRequestBtn} ${style.btn}`}
+              aria-label="친구 추가"
               onClick={() => openAddFriendModal()}
             >
-              <img src={addFriendIcon} alt="addFriendIcon" />
+              <img src={addFriendIcon} alt="" />
             </button>
             <div className={`${style.friendCountDiv}`}>
               {onlineFriendCount} / {friendCount} 명

@@ -4,6 +4,7 @@ import { useEffect, useState, useContext, ChangeEvent, ChangeEventHandler } from
 import { useSelector, useDispatch } from 'react-redux';
 import { WebSocketContext } from '@/store/websocket';
 
+import '@/components/Modules/Lobby.css';
 import style from './Friend.module.css';
 import '@/index.css';
 
@@ -51,9 +52,9 @@ function AddFriendModal({  }: Props) {
 	}
 
 	return (
-    <div className="modalBg">
-      <div className={`${style.addFriendModalBody}`}>
-        <img src={addFriendModalBodyFrame} alt="dd"></img>
+    <div className="modalBg lobby-modal visible-area" role="alertdialog" aria-modal="true" aria-label="대전 신청">
+      <div className={`${style.addFriendModalBody} lobby-frame`}>
+        <img src={addFriendModalBodyFrame} alt=""></img>
         <div className={`${style.matchRequestModalBody}`}>
           <div className={`${style.matchRequestModalTitle}`}>대전 신청</div>
           <div className={`${style.modalInfoRow}`}>

@@ -4,6 +4,8 @@ import { useEffect, useState, useContext, ChangeEvent, ChangeEventHandler } from
 import { useSelector } from 'react-redux';
 import { WebSocketContext } from '@/store/websocket';
 
+import '@/components/Modules/Lobby.css';
+import { useVisibleArea } from '@/utils/visibleArea';
 import style from './Friend.module.css';
 import '@/index.css';
 
@@ -17,6 +19,7 @@ type Props = {
 function AddFriendModal({ closeAddFriendModal }: Props) {
 
 	const { send } = useContext(WebSocketContext);
+	useVisibleArea();
 	
 	const token = sessionStorage.getItem('token');
 
@@ -52,24 +55,24 @@ function AddFriendModal({ closeAddFriendModal }: Props) {
 	}
 
 	return (
-		<div className="modalBg">
-			<div className={`${style.addFriendModalBody}`}>
-				<img src={addFriendModalBodyFrame} alt="dd"></img>
-				<div className={`${style.addFriendModalContainer}`}>
+		<div className="modalBg lobby-modal visible-area" role="dialog" aria-modal="true" aria-label="친구 추가">
+			<div className={`${style.addFriendModalBody} lobby-frame`}>
+				<img src={addFriendModalBodyFrame} alt=""></img>
+				<form className={`${style.addFriendModalContainer}`} onSubmit={(e) => { e.preventDefault(); addFriendRequest(); }}>
 					<div
 						className={`${style.addFriendModalTitle} ${style.addFriendModalRow}`}
 					>
 						친구 추가
 					</div>
 					<div className={`${style.addFriendModalRow}`}>
-						<div className={`${style.addFriendModalEmail}>`}>NickName</div>
-						<input type="email" className={`${style.addFriendModalInput}`} onChange={changeEmailInput}></input>
+						<label htmlFor="friend-nickname">NickName</label>
+						<input id="friend-nickname" type="text" autoComplete="off" enterKeyHint="send" className={`${style.addFriendModalInput}`} onChange={changeEmailInput}></input>
 					</div>
 					<div className={`${style.addFriendModalRow}`}>
-						<div className={`${style.modalBtn} ${style.cancleBtn}`} onClick={() => { closeAddFriendModal() }}>취소</div>
-						<div className={`${style.modalBtn} ${style.confirmBtn}`} onClick={(e) => { addFriendRequest() }} >친구 신청</div>
+						<button type="button" className={`plain-btn ${style.modalBtn} ${style.cancleBtn}`} onClick={() => { closeAddFriendModal() }}>취소</button>
+						<button type="submit" className={`plain-btn ${style.modalBtn} ${style.confirmBtn}`}>친구 신청</button>
 					</div>
-				</div>
+				</form>
 			</div>
 		</div>
 	);
