@@ -45,7 +45,7 @@ public class Friend {
     {
         for(Friend friend : friendList)
         {
-            if(friend.getFriendId()==memberId)
+            if(friend.getFriendId().equals(memberId))
             {
                 return friend;
             }

@@ -105,18 +105,18 @@ public class MemberService {
         List<FriendWaitEntity> friendWaitEntities=friendWaitRepository.findAllByMyId(friendId); //상대의 친구대기 리스트
         List<Friend> friendEntities=friendRepository.findAllByMyId(friendId); //상대의 친구 리스트
 
-        if(friendId==me.getId())
+        if(friendId.equals(me.getId()))
             throw new RuntimeException(("나는 세상에서 제일 소중한 친구입니다:) "));
 
         for(FriendWaitEntity friendWaitEntity : friendWaitEntities)
         {
-            if(me.getId()==friendWaitEntity.getFriendId()) //내가 이미 상대의 친구 대기 리스트에 있음
+            if(me.getId().equals(friendWaitEntity.getFriendId())) //내가 이미 상대의 친구 대기 리스트에 있음
                 throw new RuntimeException("이미 친구요청을 보낸 상대입니다.");
         }
 
         for(Friend friend : friendEntities)
         {
-            if(me.getId()==friend.getFriendId()) //내가 이미 상대의 친구 리스트에 있음
+            if(me.getId().equals(friend.getFriendId())) //내가 이미 상대의 친구 리스트에 있음
                 throw new RuntimeException("이미 친구입니다.");
         }
 
@@ -146,13 +146,13 @@ public class MemberService {
         //List<Friend> Friends=friend.getFriends();
 
         ///입력값이 나인지 확인///
-        if(friendId==myId)
+        if(friendId.equals(myId))
             throw new RuntimeException(("나는 세상에서 제일 소중한 친구입니다:) "));
 
         ///이미 친구인지 확인///
         for(Friend myFriend : myFriends)
         {
-            if(myFriend.getFriendId()==friendId)
+            if(myFriend.getFriendId().equals(friendId))
                 throw new RuntimeException("이미 친구입니다.");
         }
 
@@ -202,7 +202,7 @@ public class MemberService {
         List<Friend> myFriends=friendRepository.findAllByMemberId(myId);
         List<Friend> friendFriends=friendRepository.findAllByMemberId(friendId);
 
-        if(myId==friendId)
+        if(myId.equals(friendId))
             throw new RuntimeException("나는 세상에서 제일 소중한 친구입니다:) ");
 
         Friend me=Friend.checkExistsInFriends(friendFriends,myId);
