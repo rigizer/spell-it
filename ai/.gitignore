@@ -1,5 +1,9 @@
-data
-image
-tf
-predict.jpg
-
+__pycache__/
+.pytest_cache/
+.venv/
+# 가중치는 저장소에 올리지 않는다 (README 의 라이선스 항목 참고)
+models/
+*.pth
+# 학습 데이터
+data/
+image/
