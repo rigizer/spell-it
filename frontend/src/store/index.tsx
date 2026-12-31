@@ -11,6 +11,7 @@ import roomReducer from './room';
 import gameReducer from './game'
 import friendsReducer from './friends'
 import settleReducer from './settle';
+import { deckSaver } from './deckSaver';
 import noticeReducer from './notice';
 
 const store = configureStore({
@@ -29,6 +30,7 @@ const store = configureStore({
     settle: settleReducer,
     notice: noticeReducer,
   },
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().prepend(deckSaver),
 });
 
 export default store;
