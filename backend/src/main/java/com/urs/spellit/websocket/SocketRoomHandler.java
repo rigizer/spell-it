@@ -54,6 +54,8 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 	private Duration pingInterval;
 	@Value("${socket.idle-timeout}")
 	private Duration idleTimeout;
+	@Value("${socket.turn-timeout}")
+	private Duration turnTimeout;
 
 	// 화면을 누를 때마다 한 번씩 보내는 이벤트. 다시 접속해도 이어서 센다
 	private final KeyedRateLimiter<Long> lobbyLimiter = new KeyedRateLimiter<>(30, 1, 10_000, System::nanoTime);
@@ -147,6 +149,8 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 		if (previous != null) previous.close(REPLACED);
 		// 인증하는 사이에 끊어졌으면 afterConnectionClosed 가 먼저 지나갔을 수 있다
 		if (!connections.containsValue(connection)) roomManager.disconnect(connection);
+		// 인증하는 사이에 로그아웃하거나 비밀번호를 바꿨으면 onTokensRevoked 가 이 소켓을 찾지 못했을 수 있다
+		if (accessTokenService.authenticate(token).isEmpty()) close(connection, UNAUTHORIZED);
 	}
 
 	/** 로그아웃한 회원의 소켓은 닫고, 비밀번호를 바꾼 회원의 소켓은 새 토큰으로 다시 인증하게 한다 */
@@ -295,6 +299,12 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 			} catch (RuntimeException e) {
 				logger.error("소켓 상태 확인에 실패했습니다.", e);
 			}
+		}
+		try {
+			// 아무것도 하지 않는 상대 때문에 남은 사람이 나가서 지는 일이 없게 한다. 소켓을 닫으면 나간 것으로 처리된다
+			roomManager.findStalled(turnTimeout).forEach(connection -> close(connection, CloseStatus.GOING_AWAY));
+		} catch (RuntimeException e) {
+			logger.error("멈춘 게임을 정리하지 못했습니다.", e);
 		}
 	}
 

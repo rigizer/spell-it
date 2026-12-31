@@ -42,6 +42,9 @@ public class RoomInfo {
 	/* 지금 카드에서 콤보 발동을 알렸는지 */
 	@JsonIgnore
 	private boolean comboSent;
+	/* 게임이 마지막으로 진행된 시각 (System.nanoTime) */
+	@JsonIgnore
+	private long progressedAt = System.nanoTime();
 
 	public void sendMessage(TextMessage msg) {
 		for (PlayerDto p : playerList) {

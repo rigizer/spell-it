@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import tools.jackson.databind.JsonNode;
 
+import java.time.Duration;
 import java.util.*;
 
 /**
@@ -184,6 +185,7 @@ public class RoomManager {
 				room.setCardScored(false);
 				room.setComboSent(false);
 				room.setCardIdx(room.getCardIdx() + 1);
+				room.setProgressedAt(System.nanoTime());
 				other.getConnection().send(SocketMessages.of(event, Map.of()));
 				break;
 			case "defenseTurn": // 디스펠 차례
@@ -216,6 +218,26 @@ public class RoomManager {
 		return null;
 	}
 
+	/** 상대를 제한 시간 넘게 기다리게 한 플레이어들의 소켓. 둘 다 아직 준비하지 않았으면 아무도 기다리는 것이 아니다 */
+	public synchronized List<SocketConnection> findStalled(Duration limit) {
+		long now = System.nanoTime();
+		return rooms.values().stream().distinct()
+				.filter(room -> room.getTurn() >= 1 && now - room.getProgressedAt() > limit.toNanos())
+				.map(this::getAwaited).filter(Objects::nonNull)
+				.map(PlayerDto::getConnection).toList();
+	}
+
+	/** @return 상대가 기다리고 있는 플레이어, 없으면 null */
+	private PlayerDto getAwaited(RoomInfo room) {
+		List<PlayerDto> players = room.getPlayerList();
+		if (room.getTurn() == 2 && room.getCardIdx() < room.getCardCount()) { // 영창 중인 카드의 주인
+			return players.get(room.getCardIdx() < room.getFirstCardCount() ? 0 : 1);
+		}
+		boolean[] isReady = room.getIsReady();
+		if (isReady[0] == isReady[1]) return null;
+		return players.stream().filter(p -> !isReady[p.getIdx()]).findFirst().orElse(null);
+	}
+
 	/** 지금 단계에서 이 플레이어가 할 수 있는 이벤트인지 확인한다 */
 	private boolean isAllowed(String event, RoomInfo room, PlayerDto me) {
 		int turn = switch (event) {
@@ -235,6 +257,7 @@ public class RoomManager {
 
 	private boolean ready(RoomInfo room, PlayerDto me, int nextTurn) {
 		boolean[] isReady = room.getIsReady();
+		if (!isReady[me.getIdx()]) room.setProgressedAt(System.nanoTime());
 		isReady[me.getIdx()] = true;
 		if (!isReady[0] || !isReady[1]) return false;
 		room.setTurn(nextTurn);

@@ -57,6 +57,7 @@ socket:
   auth-timeout: 10s   # 연결 후 이 시간 안에 auth 메시지를 보내야 한다
   ping-interval: 20s
   idle-timeout: 60s   # 핑에도 응답이 없으면 끊어진 것으로 본다
+  turn-timeout: 3m    # 대전에서 이 시간 넘게 상대를 기다리게 하면 나간 것으로 본다
 
 # 음성 채팅 중계 서버(coturn). TURN_SECRET 은 coturn 의 static-auth-secret 과 같은 값이며, 비어 있으면 비활성화
 voice:
