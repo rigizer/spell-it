@@ -27,14 +27,14 @@ jobs:
       contents: read
       packages: write
     services:
-      mysql:
-        image: mysql:8.0
+      mariadb:
+        image: mariadb:latest
         env:
-          MYSQL_DATABASE: spellit
-          MYSQL_ROOT_PASSWORD: ci-only
+          MARIADB_DATABASE: spellit
+          MARIADB_ROOT_PASSWORD: ci-only
         ports: ["3306:3306"]
         options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 --protocol=tcp -uroot -pci-only"
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
           --health-interval 5s --health-timeout 5s --health-retries 30
     defaults:
       run:

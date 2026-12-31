@@ -55,7 +55,7 @@
 |---|---|
 | 프론트엔드 | React 18, TypeScript, Redux Toolkit, three.js (React Three Fiber, three.quarks), Web Speech API |
 | 백엔드 | Java 11, Spring Boot 2.7, Spring Security + JWT, Spring Data JPA, WebSocket |
-| 데이터베이스 | MySQL 8.0 |
+| 데이터베이스 | MariaDB |
 | 음성 감정 분석 | Python, Flask, PyTorch (DenseNet121) |
 | 인프라 | Docker Compose, nginx, GitHub Actions, GHCR, Raspberry Pi (arm64) |
 
@@ -67,7 +67,7 @@ flowchart LR
     subgraph Pi[Raspberry Pi]
         P -->|:18080| F[frontend<br/>nginx + React]
         F -->|/api, /api/socket| B[backend<br/>Spring Boot]
-        B --> D[(MySQL 8.0)]
+        B --> D[(MariaDB)]
     end
 ```
 
@@ -116,7 +116,7 @@ bash deploy/deploy.sh local
 
 | 이름 | 필수 | 설명 |
 |---|:---:|---|
-| `DB_USERNAME`, `DB_PASSWORD` | O | MySQL 계정 |
+| `DB_USERNAME`, `DB_PASSWORD` | O | MariaDB 계정 |
 | `JWT_SECRET` | O | Base64 문자열, 디코딩 시 64바이트 이상 |
 | `DB_URL` | | JDBC 주소 (기본값: `localhost:3306/spellit`) |
 | `OPENVIDU_URL`, `OPENVIDU_SECRET` | | 비우면 음성 채팅 꺼짐 |
