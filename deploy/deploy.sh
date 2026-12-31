@@ -67,7 +67,8 @@ if ! start "$TAG"; then
   exit 1
 fi
 # 이후 서버에서 직접 docker compose 를 실행해도 같은 버전을 쓰도록 기록
-if grep -q '^IMAGE_TAG=' .env; then sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=$TAG|" .env; else echo "IMAGE_TAG=$TAG" >> .env; fi
+(umask 077; { grep -v '^IMAGE_TAG=' .env; echo "IMAGE_TAG=$TAG"; } > .env.tmp)
+mv .env.tmp .env
 
 # 현재/직전 버전을 제외한 이 서비스의 이미지만 정리
 for image in "${IMAGES[@]}"; do
