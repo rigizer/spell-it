@@ -51,7 +51,7 @@ const TargetSpell = ({
 
     const loader = new QuarksLoader();
     parts.forEach(({ file, position: [x, y, z], scale, repeat }) => {
-      loader.load(`/models/skilljson/${file}`, (obj) => {
+      loader.load(`/models/skilljson/game/${file}`, (obj) => {
         const systems: ParticleSystem[] = [];
         obj.traverse((child) => {
           if (child.type !== "ParticleEmitter") return;

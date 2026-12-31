@@ -45,7 +45,7 @@ const FireBall: React.FC<Props> = ({
 
       const loader = new QuarksLoader();
       loader.setCrossOrigin("");
-      loader.load(`/models/skilljson/${file}`, (obj) => {
+      loader.load(`/models/skilljson/game/${file}`, (obj) => {
         obj.traverse((child) => {
           if (child.type === "ParticleEmitter") {
             batchSystem.addSystem((child as any).system);
@@ -61,7 +61,7 @@ const FireBall: React.FC<Props> = ({
         scene.add(obj);
       });
       if (hasMuzzle) {
-        loader.load("/models/skilljson/muzzle.json", (obj) => {
+        loader.load("/models/skilljson/game/muzzle.json", (obj) => {
           obj.traverse((child) => {
             if (child.type !== "ParticleEmitter") return;
             const system = (child as ParticleEmitter).system as ParticleSystem;
