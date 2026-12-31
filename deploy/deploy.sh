@@ -31,6 +31,13 @@ if [ ! -f .env ]; then
   mv .env.tmp .env
   echo ".env 를 새로 만들었습니다."
 fi
+# 예전에 만든 .env 에는 없으므로 기존 값을 그대로 두고 덧붙인다.
+# 값을 비워 두면(TURN_SECRET=) 음성 채팅을 끈 것으로 보고 다시 만들지 않는다.
+if ! grep -q '^TURN_SECRET=' .env; then
+  (umask 077; { sed -e '$a\' .env; echo "TURN_SECRET=$(openssl rand -hex 32)"; } > .env.tmp)
+  mv .env.tmp .env
+  echo ".env 에 TURN_SECRET 을 추가했습니다."
+fi
 HOST_PORT="$(sed -n 's/^HOST_PORT=//p' .env)"
 HOST_PORT="${HOST_PORT:-18080}"
 
@@ -58,7 +65,48 @@ for image in "${IMAGES[@]}"; do
   check_arch "$image:$TAG"
 done
 
+# 음성 채팅 중계 서버. 백엔드보다 먼저 확인해서, 뜨지 않으면 음성 채팅을 끈 채로 게임을 띄운다.
+start_turn() {
+  # 이미지 버전이 고정돼 있어 처음 한 번만 받는다
+  timeout 300 docker compose up -d --no-deps --wait --wait-timeout 60 turn
+}
+if ! grep -q '^TURN_SECRET=.' .env; then
+  echo "TURN_SECRET 이 비어 있어 음성 채팅을 끕니다."
+  docker compose rm -sf turn >/dev/null 2>&1 || true
+elif ! start_turn; then
+  docker compose logs --tail 20 turn >&2 || true
+  docker compose rm -sf turn >/dev/null 2>&1 || true
+  {
+    echo "경고: 음성 채팅 중계 서버(turn)를 시작하지 못해 음성 채팅을 끈 채로 배포를 계속합니다."
+    echo "  - 'address already in use' / 'port is already allocated': .env 에 TURN_PORT=다른포트 추가"
+    echo "  - 'Pool overlaps': .env 에 TURN_NET=겹치지않는대역 추가 (예: TURN_NET=10.99.7)"
+  } >&2
+  # 셸 환경변수가 .env 보다 우선하므로 백엔드에는 빈 값이 전달된다
+  export TURN_SECRET=
+fi
+
+# 컨테이너 설정(이미지 태그 포함)이나 이미지 내용이 달라졌으면 compose 가 컨테이너를 다시 만든다
+needs_recreate() {
+  local service id want have
+  for service in db backend frontend; do
+    id="$(docker compose ps -q "$service")"
+    [ -n "$id" ] || return 0
+    want="$(docker compose config --hash "$service" | awk '{print $2}')"
+    have="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$id")"
+    [ "$want" = "$have" ] || return 0
+    want="$(docker image inspect --format '{{.Id}}' "$(docker inspect --format '{{.Config.Image}}' "$id")")"
+    have="$(docker inspect --format '{{.Image}}' "$id")"
+    [ "$want" = "$have" ] || return 0
+  done
+  return 1
+}
+
 start() {
+  # 백엔드가 살아 있는 동안 nginx 가 먼저 끊기면 진행 중인 대전이 모두 '중도 이탈 패배'로 기록된다.
+  # 정상 종료(SIGTERM)하는 백엔드는 전적을 남기지 않으므로 항상 백엔드를 먼저 멈춘다.
+  if IMAGE_TAG="$1" needs_recreate; then
+    docker compose stop --timeout 30 backend || true
+  fi
   IMAGE_TAG="$1" docker compose up -d --remove-orphans db backend frontend || return 1
   for _ in $(seq 1 60); do
     # 비로그인 요청에 백엔드가 401 로 답하면 nginx → backend → DB 기동까지 끝난 상태
@@ -96,8 +144,9 @@ start_ai() {
 }
 start_ai || echo "경고: 감정 분석 서버를 갱신하지 못했습니다. 게임 배포는 완료됐고, 이전 감정 분석 서버가 있으면 그대로 동작합니다." >&2
 
-# 현재/직전 버전을 제외한 이 서비스의 이미지만 정리
-for image in "${IMAGES[@]}" "$AI_IMAGE"; do
+# 현재/직전 버전을 제외한 이 서비스의 이미지만 정리.
+# 같은 버전을 다시 배포할 때는 직전 버전을 알 수 없으므로 롤백용 이미지가 지워지지 않게 건너뛴다.
+[ "$TAG" = "$PREVIOUS" ] || for image in "${IMAGES[@]}" "$AI_IMAGE"; do
   docker images "$image" --format '{{.Tag}}' | while read -r old; do
     case "$old" in "$TAG"|"$PREVIOUS"|"<none>") ;; *) docker rmi "$image:$old" >/dev/null || true ;; esac
   done
