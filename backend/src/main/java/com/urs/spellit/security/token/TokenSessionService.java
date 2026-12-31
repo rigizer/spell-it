@@ -32,9 +32,13 @@ public class TokenSessionService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    /** 로그인 */
-    public TokenDto open(Authentication authentication) {
-        lockMember(authentication);
+    /**
+     * 로그인
+     *
+     * @param verifiedPassword 확인을 마친 비밀번호(암호화된 값). 확인하는 사이에 비밀번호가 바뀌었으면 거부한다
+     */
+    public TokenDto open(Authentication authentication, String verifiedPassword) {
+        lockMember(authentication, verifiedPassword);
         String key = authentication.getName();
         Optional<String> stored = refreshTokenRepository.findByKey(key).map(RefreshToken::getValue);
         // 읽을 수 없는 토큰(서명 키가 바뀐 경우 등)이면 새 세션을 시작한다
@@ -51,9 +55,9 @@ public class TokenSessionService {
         return issue(authentication, tokenProvider.getSessionId(stored));
     }
 
-    /** 비밀번호를 바꾸고, 바꾼 기기에만 새 토큰을 준다 */
-    public TokenDto changePassword(Authentication authentication, String encodedPassword) {
-        Member member = lockMember(authentication);
+    /** 비밀번호를 바꾸고, 바꾼 기기에만 새 토큰을 준다. verifiedPassword 는 open 과 같다 */
+    public TokenDto changePassword(Authentication authentication, String verifiedPassword, String encodedPassword) {
+        Member member = lockMember(authentication, verifiedPassword);
         member.setPassword(encodedPassword);
         eventPublisher.publishEvent(new TokensRevokedEvent(member.getId(), false));
         return issue(authentication, tokenProvider.newId());
@@ -70,6 +74,12 @@ public class TokenSessionService {
         TokenDto token = tokenProvider.generateTokenDto(authentication, sessionId);
         refreshTokenRepository.saveValue(authentication.getName(), token.getRefreshToken());
         return token;
+    }
+
+    private Member lockMember(Authentication authentication, String verifiedPassword) {
+        Member member = lockMember(authentication);
+        if (!member.getPassword().equals(verifiedPassword)) throw expired();
+        return member;
     }
 
     private Member lockMember(Authentication authentication) {

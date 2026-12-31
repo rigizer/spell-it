@@ -22,8 +22,13 @@ public interface MemberRepository extends JpaRepository<Member,Long> {
     boolean existsByNickname(String nickname);
     boolean existsByNicknameAndIdNot(String nickname, Long id);
 
-    @Query("select m.id from member m where m.email = :email")
-    Optional<Long> findIdByEmail(@Param("email") String email);
+    interface LoginAccount {
+        Long getId();
+        String getPassword();
+    }
+
+    @Query("select m.id as id, m.password as password from member m where m.email = :email")
+    Optional<LoginAccount> findAccountByEmail(@Param("email") String email);
 
     interface MemberLogin {
         String getNickname();

@@ -8,6 +8,7 @@ import com.urs.spellit.game.GameService;
 import com.urs.spellit.game.entity.CardEntity;
 import com.urs.spellit.game.entity.DeckEntity;
 import com.urs.spellit.member.MemberRepository;
+import com.urs.spellit.member.MemberRepository.LoginAccount;
 import com.urs.spellit.member.MemberRules;
 import com.urs.spellit.member.MemberService;
 import com.urs.spellit.member.model.dto.*;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -107,7 +109,8 @@ public class AuthService {
             throw new BadCredentialsException("이메일이나 비밀번호가 없습니다.");
         }
         // 1. 시도 횟수 제한. DB 는 대소문자 등이 달라도 같은 이메일로 보므로 회원 id 로 센다
-        String account = memberRepository.findIdByEmail(email).map(String::valueOf).orElse(email);
+        Optional<LoginAccount> found = memberRepository.findAccountByEmail(email);
+        String account = found.map(a -> a.getId().toString()).orElse(email);
         loginLimiter.tryAcquire(account, clientIp);
 
         // 2. 실제로 검증 (사용자 비밀번호 체크) 이 이루어지는 부분
@@ -116,7 +119,7 @@ public class AuthService {
         loginLimiter.succeeded(account, clientIp);
 
         // 3. 인증 정보를 기반으로 JWT 토큰을 만들고 RefreshToken 저장
-        return tokenSessionService.open(authentication);
+        return tokenSessionService.open(authentication, found.map(LoginAccount::getPassword).orElse(null));
     }
 
     public int logout()
@@ -159,6 +162,6 @@ public class AuthService {
             throw ApiException.badRequest("WRONG_PASSWORD", "현재 비밀번호를 확인해 주세요.");
         }
         loginLimiter.succeeded(account, clientIp);
-        return tokenSessionService.changePassword(authentication, passwordEncoder.encode(changePwd.getPassword()));
+        return tokenSessionService.changePassword(authentication, member.getPassword(), passwordEncoder.encode(changePwd.getPassword()));
     }
 }
