@@ -4,9 +4,9 @@ import { useDispatch } from "react-redux";
 
 import { userActions } from "@/store/user";
 import { friendsActions } from "@/store/friends";
-import { WebSocketContext } from "@/store/websocket";
 import { MusicContext, Sound } from '@/store/music';
 import API from "@/utils/API";
+import { saveTokens } from "@/utils/auth";
 import "./Login.css";
 import { UserEntityType } from "@/utils/Types";
 import { authActions } from "@/store/auth";
@@ -15,7 +15,6 @@ import SoundToggleBtn from "@/components/Modules/SoundBtn"
 import Logo from '../../assets/ui/logo.png'
 
 const Login = () => {
-  const { send } = useContext(WebSocketContext);
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [id, setId] = useState("");
@@ -44,22 +43,14 @@ const Login = () => {
     API.post<any>("auth/login", { email: id, password: pw })
       .then((res) => {
         setAni(true);
-        console.log(res);
         const token = res.data.accessToken;
-        console.log(token);
-        sessionStorage.setItem("token", token);
+        saveTokens(res.data);
         // 내 정보 가져와서 store/user에 저장
         API.get<any>("member/info", {
           headers: { Authorization: `Bearer ${token}` },
         })
           .then((res) => {
             console.log("myInfo: ", res);
-            send({
-              event: "login",
-              memberId: res.data.id,
-              nickname: res.data.nickname,
-              data: "",
-            });
             console.log("유저정보 가져오기 성공");
             console.log(res.data);
             dispatch(userActions.setMyInfo(res.data));

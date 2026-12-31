@@ -4,3 +4,14 @@
 	bottom: 20px;
 	right: 20px;
 }
+
+/* == 게임 중단, 로그인 만료 안내 */
+.notice {
+	z-index: 100;
+}
+.noticeMessage {
+	font-size: 1.1rem;
+	line-height: 1.8;
+	text-align: center;
+	white-space: pre-line;
+}

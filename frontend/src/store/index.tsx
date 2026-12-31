@@ -11,6 +11,7 @@ import roomReducer from './room';
 import gameReducer from './game'
 import friendsReducer from './friends'
 import settleReducer from './settle';
+import noticeReducer from './notice';
 
 const store = configureStore({
   reducer: {
@@ -26,6 +27,7 @@ const store = configureStore({
     game: gameReducer,
     friends: friendsReducer,
     settle: settleReducer,
+    notice: noticeReducer,
   },
 });
 

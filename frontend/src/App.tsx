@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "./store";
 import { MusicProvider } from "./store/music";
 
+import Notice from "./components/Modules/Notice";
 import Home from "./components/Home";
 import Game from "./components/Game";
 import Matching from "./components/Matching";
@@ -53,6 +54,7 @@ function App() {
           {/* <Route path="combo" element={<Combo />} /> */}
           <Route path="*" element={<NotFound404 />} />
         </Routes>
+        <Notice />
         </BrowserRouter>
       </MusicProvider>
     </WebSocketProvider>
