@@ -55,5 +55,20 @@ services:
       - "${HOST_PORT:-18080}:80"
     logging: *logging
 
+  # 콤보 턴의 음성 감정 분석. 없어도 게임은 진행되므로 다른 서비스가 의존하지 않는다.
+  ai:
+    image: ghcr.io/rigizer/spell-it-ai:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 2
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      # 첫 실행 때 받은 가중치를 보관
+      - ai-models:/models
+    logging: *logging
+
 volumes:
   mariadb-data:
+  ai-models:
