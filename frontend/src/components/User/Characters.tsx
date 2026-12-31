@@ -1,10 +1,11 @@
 import style from './index.module.css'
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store/index';
-import { MouseEventHandler, useState } from 'react';
+import { useState } from 'react';
 import characterInfoFrame from '@/assets/ui/characterInfoFrame.svg'
 import { Sound } from '@/store/music';
 import { assetImage } from '@/utils/assets';
+import { pressable, useNoHover } from '@/utils/pointer';
 
 type GameCharacterType = {
   id : number,
@@ -59,6 +60,11 @@ const Characters = ({ characters, selectCharacter }: PropsType) => {
       mouseY = 360;
     }
 
+    // 소개는 마우스 왼쪽에 뜬다. 창이 좁아 왼쪽에 자리가 없으면 오른쪽에 띄운다
+    if (mouseX < 295) {
+      mouseX = Math.min(mouseX + 310, window.innerWidth + 15);
+    }
+
     setXY({x : mouseX, y: mouseY});
     
   }
@@ -72,37 +78,54 @@ const Characters = ({ characters, selectCharacter }: PropsType) => {
     setTooltipArr([false, false, false]);
   }
 
+  // 마우스를 올릴 수 없으면 누른 캐릭터의 소개를 아래에 보여주고, 바꾸기는 버튼으로 한다
+  const noHover = useNoHover();
+  const [viewedId, setViewedId] = useState<number>();
+  const viewedIndex = Math.max(characters.findIndex(({ id }) => id === (viewedId ?? characterId)), 0);
+  const viewed = characters[viewedIndex];
+
+  const characterInfo = (index: number) => (
+    <div className={`${style.characterInfoDiv}`}>
+      <div className={`${style.characterInfoName}`}>
+        {characterNames[index]}
+        <div className={`${style.hanza}`}>{hanzaName[index]}</div>
+      </div>
+      <div className={`${style.characterInfoRow}`}>나이 : {ages[index]}</div>
+      <div className={`${style.characterInfoRow}`}>특화속성 : {spacials[index]}</div>
+      <div className={`${style.characterInfoRow}`}>좋아하는 것 : {likeThings[index]}</div>
+      <div className={`${style.characterInfoRow}`}>싫어하는 것 : {dislikeThings[index]}</div>
+      <div className={`${style.characterInfoRow} ${style.characterStory}`}>{stories[index]}</div>
+    </div>
+  )
+
   return (
     <div className={`${style.characterItems}`}>
       {characters.map((character: GameCharacterType, index: number) => (
         <div key={index} onMouseMove={xyHandler}>
           <div className={`${style.characterDiv}`}
-            onClick={(e) => onSelectCharacter(character)}
+            {...pressable(() => noHover ? setViewedId(character.id) : onSelectCharacter(character))}
+            aria-label={characterNames[index]}
+            aria-pressed={characterId === index + 1}
             onMouseOver={() => { tooltipPop(index) }}
             onMouseOut={() => { tooltipRemove(index) }}>
-            {/* {character.characterName} */}
             <img className={(characterId === index + 1 ? `${style.characterImg} ${style.shadowCharacter}` : `${style.characterImg}`)} src={assetImage(`character/${character.englishName}_card.png`)} alt="" />
-            {/* <Card key={index} card={card.code}/> */}
           </div>
-          {tooltipArr[index] && <div className={`${style.charcaterInfoContainer} ${style[character.englishName]}`} style={{
+          {!noHover && tooltipArr[index] && <div className={`${style.charcaterInfoContainer} ${style[character.englishName]}`} style={{
             transform: `translate(${xy.x}px, ${xy.y}px)`
           }}>
-            <img src={characterInfoFrame} alt="characterInfo"></img>
-            <div className={`${style.characterInfoDiv}`}>
-              <div className={`${style.characterInfoName}`}>
-                {characterNames[index]}
-                <div className={`${style.hanza}`}>{hanzaName[index]}</div>
-              </div>
-              <div className={`${style.characterInfoRow}`}>나이 : {ages[index]}</div>
-              <div className={`${style.characterInfoRow}`}>특화속성 : {spacials[index]}</div>
-              <div className={`${style.characterInfoRow}`}>좋아하는 것 : {likeThings[index]}</div>
-              <div className={`${style.characterInfoRow}`}>싫어하는 것 : {dislikeThings[index]}</div>
-              <div className={`${style.characterInfoRow} ${style.characterStory}`}>{stories[index]}</div>
-            </div>
+            <img src={characterInfoFrame} alt=""></img>
+            {characterInfo(index)}
           </div>}
         </div>
       ))}
-      
+      {noHover && viewed && <div className={`${style.characterPanel} ${style[viewed.englishName]}`}>
+        {characterInfo(viewedIndex)}
+        <button type="button" className={`${style.characterSelectBtn}`}
+          disabled={viewed.id === characterId}
+          onClick={() => onSelectCharacter(viewed)}>
+          {viewed.id === characterId ? '선택한 캐릭터' : '이 캐릭터로 변경'}
+        </button>
+      </div>}
     </div>
   )
 }

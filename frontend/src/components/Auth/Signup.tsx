@@ -5,6 +5,8 @@ import { useDispatch } from 'react-redux'
 import { userActions } from '@/store/user'
 
 import './Login.css'
+import '@/components/Modules/Lobby.css'
+import { useVisibleArea } from '@/utils/visibleArea'
 import API from "@/utils/API"
 import { apiErrorMessage } from "@/utils/apiError"
 import Logo from '../../assets/ui/logo.png'
@@ -28,6 +30,8 @@ const Signup = () => {
   const [passwordConfirmMessage, setPasswordConfirmMessage] = useState<string>('');
   const [isPasswordConfirm, setIsPasswordConfirm] = useState<boolean>(false);
   const [signUpAvailable, setSignUpAvailable] = useState<boolean>(false);
+
+  useVisibleArea();
 
   const pw1 = useRef<HTMLInputElement>(undefined);
   const pw2 = useRef<HTMLInputElement>(undefined);
@@ -136,17 +140,17 @@ const Signup = () => {
   }
 
   return (
-    <div className="auth-bg">
+    <div className="auth-bg visible-area">
       <div className="login-box">
         <img src={Logo} alt="logo" className="loginLogo"/>
         <br />
         <form action="submit" className="login-form" onSubmit={signupHandler}>
           <div className="signupRow">
             <div>
-              <label htmlFor="">EMAIL</label>
+              <label htmlFor="signup-email">EMAIL</label>
             </div>
             <div>
-              <input className='loginInput' type="email" onChange={emailChangeHandler} />
+              <input id="signup-email" className='loginInput' type="email" autoComplete="username" autoCapitalize="none" onChange={emailChangeHandler} />
             </div>
             {email.length > 0 && emailAbailablity && (
               <div className="message success">사용 가능한 이메일입니다.</div>
@@ -157,16 +161,16 @@ const Signup = () => {
           </div>
           <div className="signupRow">
             <div>
-              <label htmlFor="">PASSWORD</label>
+              <label htmlFor="signup-pw">PASSWORD</label>
             </div>
             <div>
-              <input className='loginInput' type="password" onChange={password1ChangeHandler} />
+              <input id="signup-pw" className='loginInput' type="password" autoComplete="new-password" onChange={password1ChangeHandler} />
             </div>
             <div>
-              <label htmlFor="">PASSWORD CHECK</label>
+              <label htmlFor="signup-pw-check">PASSWORD CHECK</label>
             </div>
             <div>
-              <input className='loginInput' type="password" onChange={password2ChangeHandler} />
+              <input id="signup-pw-check" className='loginInput' type="password" autoComplete="new-password" onChange={password2ChangeHandler} />
             </div>
             {(passwordConfirm.length > 0 || password.length > 0) && (
               <div
@@ -178,12 +182,15 @@ const Signup = () => {
           </div>
           <div className="signupRow">
             <div>
-              <label htmlFor="">NICKNAME</label>
+              <label htmlFor="signup-nickname">NICKNAME</label>
             </div>
             <div>
               <input
+                id="signup-nickname"
                 className="loginInput"
                 type="text"
+                autoComplete="nickname"
+                enterKeyHint="done"
                 onChange={nicknameChangeHandler}
               />
             </div>
@@ -208,7 +215,7 @@ const Signup = () => {
           </div>
         </form>
         {/* <img src={kakao} alt="kakao" className="mouse-hover"/> */}
-        <button onClick={toLogin} className="mouse-hover signupBtn">
+        <button type="button" onClick={toLogin} className="mouse-hover signupBtn">
           CANCEL
         </button>
       </div>
