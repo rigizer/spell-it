@@ -15,8 +15,6 @@ import Profile from "./components/Profile";
 import Deck from './components/User';
 // 임시
 import Defense from "./components/Game/Defense";
-import Test from "./components/Test";
-import Particle from "./components/Test";
 import OtherSpell from './components/Game/Attack';
 // import Combo from "./components/Game/Attack/Combo";
 import NotFound404 from "./NotFound404";
@@ -47,12 +45,10 @@ function App() {
           <Route path="signup" element={<Signup />} />
           {/* <Route path="oath" element={<OAuth />} /> */}
           <Route path="profile/:id" element={<Profile />} />
-          <Route path="test" element={<Test/>}/>
           <Route path="settle" element={<Settle />} />
           <Route path="result" element={<Result />} />
           {/* <Route path="spell" element={<Spell />} /> */}
           <Route path="profile/:id" element={<Profile />} />
-          <Route path="particle" element={<Particle />} />
           <Route path="otherspell" element={<OtherSpell />} />
           {/* <Route path="combo" element={<Combo />} /> */}
           <Route path="*" element={<NotFound404 />} />
