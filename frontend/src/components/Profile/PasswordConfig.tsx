@@ -1,4 +1,6 @@
 import { useContext, useState } from 'react'
+import '@/components/Modules/Lobby.css'
+import { useVisibleArea } from '@/utils/visibleArea'
 import style from './Profile.module.css'
 import closeBtn from '@/assets/ui/closeBtn.svg'
 import { UserType } from '@/utils/Types'
@@ -17,6 +19,7 @@ type Props = {
 function PasswordConfig({ backToProfile, user }: Props) {
     const token = sessionStorage.getItem("token");
     const { send } = useContext(WebSocketContext);
+    useVisibleArea();
 
     const [currentPw, setCurrentPw] = useState<string>('');
     const [newPw, setNewPw] = useState<string>('');
@@ -51,8 +54,8 @@ function PasswordConfig({ backToProfile, user }: Props) {
     const { buttonClick, buttonClickOpt } = Sound();
     
   return (
-    <div className={`${style.passwordConfigContainer}`}>
-        <img className={`${style.closeBtn}`} src={closeBtn} alt='close' onClick={() => {backToProfile(); buttonClick();}}></img>
+    <form className={`${style.passwordConfigContainer}`} onSubmit={(e) => {e.preventDefault(); modifyPassword(); buttonClick();}}>
+        <button type="button" className={`plain-btn ${style.closeBtn}`} aria-label="닫기" onClick={() => {backToProfile(); buttonClick();}}><img src={closeBtn} alt="" /></button>
           <div className={`${style.passwordConfigTitle}`}>
             <div className={`${style.bigSize}`}>개인정보 수정</div>
           </div>
@@ -61,27 +64,27 @@ function PasswordConfig({ backToProfile, user }: Props) {
             <div className={`${style.passwordConfigInfo}`}>{user.email}</div>
           </div>
           <div className={`${style.passwordConfigRow}`}>
-            <div className={`${style.passwordConfigName}`}>현재 비밀번호</div>
-              <input type='password' className={`${style.passwordConfigInput}`} onChange={(e) => {
+            <label htmlFor="current-pw" className={`${style.passwordConfigName}`}>현재 비밀번호</label>
+              <input id="current-pw" type='password' autoComplete="current-password" className={`${style.passwordConfigInput}`} onChange={(e) => {
                   setCurrentPw(e.target.value);
             }}></input>
           </div>
           <div className={`${style.passwordConfigRow}`}>
-            <div className={`${style.passwordConfigName}`}>새 비밀번호</div>
-            <input type='password' className={`${style.passwordConfigInput}`}onChange={(e) => {
+            <label htmlFor="new-pw" className={`${style.passwordConfigName}`}>새 비밀번호</label>
+            <input id="new-pw" type='password' autoComplete="new-password" className={`${style.passwordConfigInput}`} onChange={(e) => {
                   setNewPw(e.target.value);
             }}></input>
           </div>
           <div className={`${style.passwordConfigRow}`}>
-            <div className={`${style.passwordConfigName}`}>새 비밀번호 확인</div>
-            <input type='password' className={`${style.passwordConfigInput}`}onChange={(e) => {
+            <label htmlFor="new-pw-check" className={`${style.passwordConfigName}`}>새 비밀번호 확인</label>
+            <input id="new-pw-check" type='password' autoComplete="new-password" enterKeyHint="done" className={`${style.passwordConfigInput}`} onChange={(e) => {
                   setNewPwChk(e.target.value);
             }}></input>
           </div>
           <div className={`${style.passwordConfigRow}`}>
-            <button className={`${style.btn} ${style.modPassword}`} onClick={() => {modifyPassword(); buttonClick();}}>비밀번호 변경</button>
+            <button type="submit" className={`${style.btn} ${style.modPassword}`}>비밀번호 변경</button>
           </div>
-        </div>
+        </form>
   )
 }
 
