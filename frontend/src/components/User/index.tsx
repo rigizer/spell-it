@@ -129,19 +129,16 @@ const User = () => {
     setTimeout(() => setIsShaking(false), 1000);
   }
 
-  // 카드 클릭했을 때 카드 추가 or 이미 덱에 있으면 삭제 or 경고
+  // 카드 클릭했을 때 카드 추가 or 경고. 이미 덱에 있는 카드는 그대로 둔다 (빼는 것은 My Deck 에서 한다)
   const selectCard = (res: CardType) => {
     if (!isDeckLoaded) return;
-    const index = indexInDeck(deck, res);
 
-    if (index >= 0) {
-      removeCard(index);
-    } else if (deck.length < MAX_DECK_SIZE) {
+    if (indexInDeck(deck, res) < 0 && deck.length < MAX_DECK_SIZE) {
       // setDeck([...deck, res])
       dispatch(userActions.addCard(res));
       console.log('cardseledted')
       console.log(deck)
-    } else {
+    } else if (deck.length >= MAX_DECK_SIZE) {
       shake()
     }
   };
