@@ -42,12 +42,7 @@ public class MemberController {
 
     @PutMapping("/info")
     public ResponseEntity<Object> updateMemberInfoById(@RequestBody MemberUpdateRequestDto murDto) {
-        int res = memberService.updateMemberInfoById(murDto);
-        if(res == 0) {
-            return ResponseEntity.badRequest().build();
-        }else if(res == 2) {
-            return ResponseEntity.internalServerError().build();
-        }
+        memberService.updateMemberInfoById(murDto);
         return ResponseEntity.ok().build();
     }
 

@@ -1,5 +1,6 @@
 package com.urs.spellit.member;
 
+import com.urs.spellit.common.exception.ApiException;
 import com.urs.spellit.common.util.SecurityUtil;
 import com.urs.spellit.game.CardRepository;
 import com.urs.spellit.game.DeckRepository;
@@ -12,8 +13,8 @@ import com.urs.spellit.member.model.entity.Friend;
 import com.urs.spellit.member.model.entity.FriendWaitEntity;
 import com.urs.spellit.member.model.entity.Member;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,8 +24,6 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class MemberService {
-    private Logger log = LoggerFactory.getLogger(MemberService.class);
-
     private final GameService gameService;
     private final MemberRepository memberRepository;
     private final DeckRepository deckRepository;
@@ -60,11 +59,15 @@ public class MemberService {
     }
 
     public GameCharacterEntity setMyCharacter(GameCharacterEntity gameCharacterEntity) {
-        GameCharacterEntity gameCharacter=gameService.getCharacter(gameCharacterEntity.getId()); //캐릭터ID에 대응하는 개체 (ex. 곽춘배)
-        Optional<Member> member=memberRepository.findById(SecurityUtil.getCurrentMemberId()); //id로 멤버레포의 멤버 찾음 (ex. 이재완)
-        member.get().changeGameCharacter(gameCharacter); //이재완의 gamecharacter = 곽춘배
-        memberRepository.save(member.get());
-        return gameCharacterEntity; //곽춘배 반환
+        Long id = gameCharacterEntity.getId();
+        GameCharacterEntity gameCharacter = id == null ? null : gameService.getCharacter(id); //캐릭터ID에 대응하는 개체 (ex. 곽춘배)
+        if (gameCharacter == null) {
+            throw ApiException.badRequest("INVALID_CHARACTER", "존재하지 않는 캐릭터입니다.");
+        }
+        Member member = memberRepository.findById(SecurityUtil.getCurrentMemberId()).orElseThrow();
+        member.changeGameCharacter(gameCharacter);
+        memberRepository.save(member);
+        return gameCharacter; //곽춘배 반환
     }
 
     public MemberRecordResponseDto getRecord()
@@ -114,6 +117,7 @@ public class MemberService {
     public FriendWaitResponseDto addFriendWait(FriendWaitRequestDto friendWaitRequestDto) {
         Member me=memberRepository.findById(SecurityUtil.getCurrentMemberId()).get(); //나
         Long friendId=friendWaitRequestDto.getFriendId(); //친구Id
+        if(!memberRepository.existsById(friendId)) throw notFound();
         //Member friend=memberRepository.findById(friendId).get(); //친구
 
         List<FriendWaitEntity> friendWaitEntities=friendWaitRepository.findAllByMyId(friendId); //상대의 친구대기 리스트
@@ -263,18 +267,29 @@ public class MemberService {
         return friendRepository.findAllByMyId(memberId).stream().map(Friend::getFriendId).toList();
     }
 
-    public int updateMemberInfoById(MemberUpdateRequestDto murDto) {
-        Optional<Member> memberOpt = memberRepository.findById(SecurityUtil.getCurrentMemberId());
-        if(memberOpt.isEmpty()) return 0;
-        try {
-            Member member = memberOpt.get();
-            member.setNickname(murDto.getNickname());
-            member.setProfileMsg(murDto.getProfileMsg());
-            memberRepository.save(member);
-            return 1;
-        }catch(Exception e) {
-            e.printStackTrace();
-            return 2;
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void updateMemberInfoById(MemberUpdateRequestDto murDto) {
+        Member member = memberRepository.findById(SecurityUtil.getCurrentMemberId()).orElseThrow(MemberService::notFound);
+        // 화면은 상태 메시지만 바꿔도 지금 닉네임을 함께 보낸다. 예전에 정한 닉네임은 규칙에 맞지 않아도 그대로 쓸 수 있다
+        if (!member.getNickname().equals(murDto.getNickname())) {
+            MemberRules.checkNickname(murDto.getNickname());
+            if (memberRepository.existsByNicknameAndIdNot(murDto.getNickname(), member.getId())) throw duplicateNickname();
         }
+        MemberRules.checkText(murDto.getProfileMsg());
+        member.setNickname(murDto.getNickname());
+        member.setProfileMsg(murDto.getProfileMsg());
+        try {
+            memberRepository.flush();
+        } catch (DataIntegrityViolationException e) { // 같은 닉네임으로 동시에 바꿈
+            throw duplicateNickname();
+        }
+    }
+
+    public static ApiException duplicateNickname() {
+        return new ApiException(HttpStatus.CONFLICT, "DUPLICATE_NICKNAME", "이미 사용 중인 닉네임입니다.");
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "MEMBER_NOT_FOUND", "존재하지 않는 회원입니다.");
     }
 }

@@ -8,6 +8,8 @@ import com.urs.spellit.game.GameService;
 import com.urs.spellit.game.entity.CardEntity;
 import com.urs.spellit.game.entity.DeckEntity;
 import com.urs.spellit.member.MemberRepository;
+import com.urs.spellit.member.MemberRules;
+import com.urs.spellit.member.MemberService;
 import com.urs.spellit.member.model.dto.*;
 import com.urs.spellit.member.model.entity.Member;
 import com.urs.spellit.security.jwt.TokenProvider;
@@ -15,6 +17,8 @@ import com.urs.spellit.security.token.TokenSessionService;
 import com.urs.spellit.security.token.dto.TokenDto;
 import com.urs.spellit.security.token.dto.TokenRequestDto;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -40,6 +44,16 @@ public class AuthService {
 
     @Transactional
     public MemberResponseDto signup(MemberRequestDto memberRequestDto) {
+        MemberRules.checkEmail(memberRequestDto.getEmail());
+        MemberRules.checkNewPassword(memberRequestDto.getPassword());
+        MemberRules.checkNickname(memberRequestDto.getNickname());
+        MemberRules.checkText(memberRequestDto.getStartSpell());
+        if (memberRepository.existsByEmail(memberRequestDto.getEmail())) {
+            throw new ApiException(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", "이미 가입한 이메일입니다.");
+        }
+        if (memberRepository.existsByNickname(memberRequestDto.getNickname())) {
+            throw MemberService.duplicateNickname();
+        }
 
         Member member = memberRequestDto.toMember(passwordEncoder);
         member.setLevel(1);
@@ -54,19 +68,23 @@ public class AuthService {
         defaultCards.add(cardRepository.findByCode("light1"));
         member.setUserDeck(DeckEntity.toDeck(deckRepository,member,defaultCards));
 
-        return MemberResponseDto.of(memberRepository.save(member));
+        try {
+            return MemberResponseDto.of(memberRepository.saveAndFlush(member));
+        } catch (DataIntegrityViolationException e) { // 같은 값으로 동시에 가입함
+            throw new ApiException(HttpStatus.CONFLICT, "DUPLICATE_MEMBER", "이미 사용 중인 이메일이나 닉네임입니다.");
+        }
     }
 
     @Transactional
     public Boolean checkEmailDuplicate(MemberRequestDto memberRequestDto)
     {
-        return !memberRepository.existsByEmail(memberRequestDto.getEmail());
+        return MemberRules.isValidEmail(memberRequestDto.getEmail()) && !memberRepository.existsByEmail(memberRequestDto.getEmail());
     }
 
     @Transactional
     public Boolean checkNickNameDuplicate(MemberRequestDto memberRequestDto)
     {
-        return !memberRepository.existsByNickname(memberRequestDto.getNickname());
+        return MemberRules.isValidNickname(memberRequestDto.getNickname()) && !memberRepository.existsByNickname(memberRequestDto.getNickname());
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -117,6 +135,7 @@ public class AuthService {
 
     /** 비밀번호 변경. 이전 토큰은 모두 못 쓰게 되므로 새 토큰을 돌려준다 */
     public TokenDto changePassword(UserPasswordUpdateRequestDto changePwd) {
+        MemberRules.checkNewPassword(changePwd.getPassword());
         if (!changePwd.getPassword().equals(changePwd.getPasswordConfirm())) {
             throw ApiException.badRequest("PASSWORD_MISMATCH", "새 비밀번호가 서로 다릅니다.");
         }

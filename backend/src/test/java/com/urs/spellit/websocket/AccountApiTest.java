@@ -137,6 +137,96 @@ class AccountApiTest extends SocketTestSupport {
 		assertThat(client.closeCode()).isEqualTo(4401);
 	}
 
+	/* ===== 가입과 정보 변경 ===== */
+
+	static Stream<List<String>> invalidSignups() {
+		return Stream.of(
+				Arrays.asList("", "pw", "a1"), Arrays.asList(null, "pw", "a2"), List.of("notmail", "pw", "a3"),
+				List.of("a b@test", "pw", "a4"), List.of("a".repeat(40) + "@test", "pw", "a5"),
+				List.of("p1@test", "", "a6"), Arrays.asList("p2@test", null, "a7"),
+				List.of("p3@test", "a".repeat(73), "a8"), List.of("p4@test", "가".repeat(25), "a9"),
+				List.of("n1@test", "pw", ""), List.of("n2@test", "pw", "  "), Arrays.asList("n3@test", "pw", null),
+				List.of("n4@test", "pw", "가".repeat(11)), List.of("n5@test", "pw", "a\nb"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("invalidSignups")
+	@DisplayName("잘못된 정보로는 가입할 수 없고 이유를 알려준다")
+	void rejectsInvalidSignup(List<String> values) {
+		HttpResponse<String> response = signup(values.get(0), values.get(1), values.get(2));
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(400);
+		assertThat(GameClient.MAPPER.readTree(response.body()).path("message").asString("")).isNotBlank();
+	}
+
+	@Test
+	@DisplayName("깨진 문자가 든 닉네임과 상태 메시지는 받지 않는다")
+	void rejectsBrokenText() {
+		String n = unique();
+		assertThat(http("POST", "/auth/signup", null, "{\"email\":\"" + n + "@test\",\"password\":\"pw\",\"nickname\":\"a\\ud800\"}").statusCode()).isEqualTo(400);
+		Account account = signup();
+		assertThat(http("PUT", "/member/info", account.token(),
+				"{\"nickname\":\"" + member(account.id()).getNickname() + "\",\"profileMsg\":\"\\ud800\"}").statusCode()).isEqualTo(400);
+	}
+
+	@Test
+	@DisplayName("프론트엔드와 DB 가 허용하는 가장 긴 값으로 가입할 수 있다")
+	void acceptsLongestValues() {
+		String n = unique();
+		String email = "a".repeat(35 - n.length()) + n + "@test";
+		String password = "가".repeat(24); // 72바이트
+		String nickname = "가".repeat(10 - 4) + n.substring(n.length() - 4);
+		assertThat(json(http("POST", "/auth/signup/email", null, body("email", email))).asBoolean()).isTrue();
+		assertThat(json(http("POST", "/auth/signup/nickname", null, body("nickname", nickname))).asBoolean()).isTrue();
+		json(signup(email, password, nickname));
+		json(http("POST", "/auth/login", null, body("email", email, "password", password)));
+		// 중복
+		assertThat(json(http("POST", "/auth/signup/email", null, body("email", email))).asBoolean()).isFalse();
+		assertThat(signup(email, password, "x" + n.substring(1)).statusCode()).isEqualTo(409);
+		assertThat(signup("b" + n + "@test", password, nickname).statusCode()).isEqualTo(409);
+		assertThat(json(http("POST", "/auth/signup/email", null, body("email", "x".repeat(41)))).asBoolean()).isFalse();
+	}
+
+	@Test
+	@DisplayName("내 정보를 잘못된 값이나 남의 닉네임으로 바꿀 수 없다")
+	void validatesProfileUpdate() {
+		Account account = signup();
+		String nickname = member(account.id()).getNickname();
+		assertThat(updateInfo(account, "", "").statusCode()).isEqualTo(400);
+		assertThat(updateInfo(account, "a".repeat(11), "").statusCode()).isEqualTo(400);
+		assertThat(updateInfo(account, nickname, "가".repeat(256)).statusCode()).isEqualTo(400);
+		assertThat(updateInfo(account, member(signup().id()).getNickname(), "").statusCode()).isEqualTo(409);
+		assertThat(updateInfo(account, nickname, "가".repeat(255)).statusCode()).isEqualTo(200);
+		assertThat(member(account.id()).getProfileMsg()).hasSize(255);
+		assertThat(http("PUT", "/member/character", account.token(), "{\"id\":999}").statusCode()).isEqualTo(400);
+		assertThat(http("PUT", "/member/character", account.token(), "{}").statusCode()).isEqualTo(400);
+		assertThat(http("PUT", "/member/character", account.token(), "{\"id\":2}").statusCode()).isEqualTo(200);
+		assertThat(member(account.id()).getGameCharacterEntity().getId()).isEqualTo(2);
+	}
+
+	/* ===== 비밀번호 ===== */
+
+	@Test
+	@DisplayName("새 비밀번호가 너무 길면 현재 비밀번호가 틀린 것과 구분되는 이유를 알려준다")
+	void distinguishesPasswordErrors() {
+		Account account = signup();
+		assertThat(code(changePassword(account.token(), "pw", "a".repeat(73)))).isEqualTo("INVALID_PASSWORD");
+		assertThat(code(changePassword(account.token(), "pw", ""))).isEqualTo("INVALID_PASSWORD");
+		assertThat(code(changePassword(account.token(), "틀림", "pw2"))).isEqualTo("WRONG_PASSWORD");
+		assertThat(changePassword(account.token(), "pw", "a".repeat(72)).statusCode()).isEqualTo(200);
+	}
+
+	@Test
+	@DisplayName("예전에 72바이트보다 긴 비밀번호로 가입한 회원도 로그인하고 비밀번호를 바꿀 수 있다")
+	void longLegacyPasswordStillWorks() {
+		String password = "긴비밀번호".repeat(8); // 120바이트. 예전 버전은 앞 72바이트만 저장했다
+		Account account = signup();
+		Member member = member(account.id());
+		member.setPassword(new BCryptPasswordEncoder().encode(password.substring(0, 24)));
+		memberRepository.save(member);
+		JsonNode token = json(http("POST", "/auth/login", null, body("email", member.getEmail(), "password", password)));
+		assertThat(changePassword(token.path("accessToken").asString(), password, "pw2").statusCode()).isEqualTo(200);
+	}
+
 	/* ===== 공개 범위 ===== */
 
 	@ParameterizedTest

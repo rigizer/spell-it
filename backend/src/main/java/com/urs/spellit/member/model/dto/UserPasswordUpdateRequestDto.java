@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import jakarta.validation.constraints.NotBlank;
 
 
 @Getter
@@ -14,7 +13,6 @@ import jakarta.validation.constraints.NotBlank;
 public class UserPasswordUpdateRequestDto{
 
     private String originPassword;
-    @NotBlank
     private String password;
     private String passwordConfirm;
 }
