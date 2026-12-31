@@ -46,6 +46,8 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
   // 인증되기 전에 보낸 메시지
   const queueRef = useRef<string[]>([]);
 
+  const voiceListenersRef = useRef(new Set<(signal: any) => void>());
+
   const value = useMemo(() => {
     const send = (data: any) => {
       const message = JSON.stringify(data);
@@ -56,7 +58,12 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
         queueRef.current.push(message);
       }
     }
-    return { send };
+    // 음성 채팅 연결 정보를 받을 함수를 등록하고, 해제하는 함수를 돌려준다
+    const onVoiceSignal = (listener: (signal: any) => void) => {
+      voiceListenersRef.current.add(listener);
+      return () => voiceListenersRef.current.delete(listener);
+    }
+    return { send, onVoiceSignal };
   }, []);
 
   const closeMatch = (message: string) => {
@@ -300,6 +307,8 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
       closeMatch(info.reason === 'unavailable'
         ? '상대방이 대전 신청을\n취소했습니다.'
         : `${name}이 나가서\n${info.result === 'win' ? '대전에서 승리했습니다!' : '대전이 종료되었습니다.'}`);
+    } else if (type === 'voiceSignal') {
+      voiceListenersRef.current.forEach((listener) => listener(info));
     } else if (type === 'error') {
       console.warn('서버가 요청을 거부했습니다.', info.msg);
     }
@@ -395,7 +404,8 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
         // 끊기면 서버가 대기열과 게임에서 내보내므로 이어서 할 수 없다
         if (wasReady && isMatching(store.getState())) {
           queueRef.current = [];
-          closeMatch('서버와 연결이 끊겨\n대전이 종료되었습니다.');
+          const isStarted = window.location.pathname.startsWith('/game/');
+          closeMatch(`서버와 연결이 끊겨\n대전이 종료되었습니다.${isStarted ? '\n패배로 기록될 수 있습니다.' : ''}`);
         }
         if (code === CLOSE_UNAUTHORIZED) {
           // 한 번은 토큰을 재발급받아 다시 시도한다
