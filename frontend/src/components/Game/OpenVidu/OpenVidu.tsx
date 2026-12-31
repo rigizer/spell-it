@@ -203,7 +203,8 @@ const OpenViduVideo = () => {
 
     useEffect(() => {
         window.addEventListener('beforeunload', leaveSession);
-        joinSession();
+        // 음성 채팅 연결에 실패해도 게임은 그대로 진행한다
+        joinSession().catch((err) => console.warn('OpenVidu 연결 실패', err));
         console.log("publisher***************** : " , publisher);
         // publisher?.publishAudio(mute);
         return () => {
