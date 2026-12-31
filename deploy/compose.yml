@@ -42,8 +42,10 @@ services:
       JWT_SECRET: ${JWT_SECRET:?.env 에 JWT_SECRET 이 필요합니다}
       # 같은 서버의 다른 서비스를 위해 힙 상한을 고정
       JAVA_TOOL_OPTIONS: -Xmx384m
-      OPENVIDU_URL: ${OPENVIDU_URL:-}
-      OPENVIDU_SECRET: ${OPENVIDU_SECRET:-}
+      # 음성 채팅. TURN_SECRET 이 비어 있으면 꺼진다. TURN_HOST 를 비우면 접속한 사이트와 같은 호스트를 쓴다.
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_HOST: ${TURN_HOST:-}
+      TURN_PORT: ${TURN_PORT:-3478}
     logging: *logging
 
   frontend:
@@ -55,5 +57,71 @@ services:
       - "${HOST_PORT:-18080}:80"
     logging: *logging
 
+  # 콤보 턴의 음성 감정 분석. 없어도 게임은 진행되므로 다른 서비스가 의존하지 않는다.
+  ai:
+    image: ghcr.io/rigizer/spell-it-ai:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 2
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      # 첫 실행 때 받은 가중치를 보관
+      - ai-models:/models
+    logging: *logging
+
+  # 음성 채팅 중계 서버. 두 플레이어 모두 여기에만 접속하므로 서로의 IP 가 드러나지 않는다.
+  # 없어도 게임은 진행되므로 다른 서비스가 의존하지 않는다.
+  turn:
+    image: coturn/coturn:4.8.0
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    # 비밀값이 프로세스 목록에 보이지 않도록 인자 대신 메모리(tmpfs)의 설정 파일로 넘긴다.
+    # external-ip 는 예시용 주소(RFC 5737)다. 이 서버 안에서만 서로 이어 주므로 실제 공인 IP 가 필요 없고,
+    # 자기 자신을 뺀 모든 주소를 막아 다른 컨테이너나 내부망으로 가는 통로로 쓸 수 없게 한다.
+    command:
+      - |
+        umask 077
+        printf 'static-auth-secret=%s\n' "$$TURN_SECRET" > /tmp/turn.conf
+        unset TURN_SECRET
+        exec turnserver -c /tmp/turn.conf --log-file=stdout --pidfile=/tmp/turn.pid \
+          --use-auth-secret --realm=spellit --fingerprint --stale-nonce \
+          --no-tls --no-dtls --no-cli --no-tcp-relay --no-multicast-peers \
+          --min-port=49160 --max-port=49359 --external-ip=203.0.113.77 \
+          --denied-peer-ip=0.0.0.0-255.255.255.255 \
+          --denied-peer-ip=::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff \
+          --allowed-peer-ip=${TURN_NET:-10.213.178}.2 \
+          --user-quota=24 --total-quota=100 --max-bps=32000 --bps-capacity=3200000
+    environment:
+      TURN_SECRET: ${TURN_SECRET:-}
+    ports:
+      - "${TURN_PORT:-3478}:3478/udp"
+      - "${TURN_PORT:-3478}:3478/tcp"
+    networks:
+      turn:
+        ipv4_address: ${TURN_NET:-10.213.178}.2
+    healthcheck:
+      test: ["CMD", "turnutils_stunclient", "127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    mem_limit: 128m
+    cpus: 0.5
+    read_only: true
+    tmpfs: [/tmp, /var/lib/coturn]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+networks:
+  # 다른 컨테이너와 분리된 전용 네트워크. 서버의 기존 네트워크와 겹치면 .env 의 TURN_NET 으로 바꾼다.
+  turn:
+    ipam:
+      config:
+        - subnet: ${TURN_NET:-10.213.178}.0/29
+
 volumes:
   mariadb-data:
+  ai-models:
