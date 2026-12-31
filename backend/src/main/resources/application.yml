@@ -47,6 +47,12 @@ secret:
 cors:
   allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}
 
+# 게임 소켓
+socket:
+  auth-timeout: 10s   # 연결 후 이 시간 안에 auth 메시지를 보내야 한다
+  ping-interval: 20s
+  idle-timeout: 60s   # 핑에도 응답이 없으면 끊어진 것으로 본다
+
 # 화상/음성 채팅. OPENVIDU_URL 이 비어 있으면 비활성화
 openvidu:
   url: ${OPENVIDU_URL:}

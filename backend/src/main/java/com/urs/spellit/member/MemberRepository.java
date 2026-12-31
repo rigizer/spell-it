@@ -2,9 +2,11 @@ package com.urs.spellit.member;
 
 import com.urs.spellit.member.model.entity.Member;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -25,4 +27,19 @@ public interface MemberRepository extends JpaRepository<Member,Long> {
               and exists (select 1 from RefreshToken r where r.key = :tokenKey)
             """)
     Optional<String> findNicknameOfLoggedInMember(@Param("memberId") long memberId, @Param("tokenKey") String tokenKey);
+
+    @Modifying
+    @Transactional
+    @Query("update member m set m.isOnline = :online where m.id = :memberId")
+    void updateOnline(@Param("memberId") long memberId, @Param("online") boolean online);
+
+    @Modifying
+    @Transactional
+    @Query("update member m set m.isPlaying = :playing where m.id = :memberId")
+    void updatePlaying(@Param("memberId") long memberId, @Param("playing") boolean playing);
+
+    @Modifying
+    @Transactional
+    @Query("update member m set m.isOnline = false, m.isPlaying = false where m.isOnline = true or m.isPlaying = true")
+    void resetPresence();
 }

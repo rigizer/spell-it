@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -221,70 +222,32 @@ public class MemberService {
 
         return true;
     }
+    @Transactional
     public List<Long> playerOnline(long memberId) {
-        Optional<Member> playerOpt = memberRepository.findById(memberId);
-        if(playerOpt.isEmpty()) {
-            log.error("온라인으로 표시할 유저가 없습니다. : There is no Member");
-            return null;
-        }
-        Member player = playerOpt.get();
-        player.setIsOnline(true);
-        memberRepository.save(player);
-        List<Friend> friends = friendRepository.findAllByMemberId(memberId);
-        List<Long> friendsId = new ArrayList<>();
-        for(Friend f : friends) {
-            friendsId.add(f.getFriendId());
-        }
-        return friendsId;
+        memberRepository.updateOnline(memberId, true);
+        return getFriendIds(memberId);
     }
 
+    @Transactional
     public List<Long> playerOffline(long memberId) {
-        Optional<Member> playerOpt = memberRepository.findById(memberId);
-        if(playerOpt.isEmpty()) return null;
-        Member player = playerOpt.get();
-        player.setIsOnline(false);
-        memberRepository.save(player);
-        List<Friend> friends = friendRepository.findAllByMemberId(memberId);
-        List<Long> friendsId = new ArrayList<>();
-        for(Friend f : friends) {
-            friendsId.add(f.getFriendId());
-        }
-        return friendsId;
+        memberRepository.updateOnline(memberId, false);
+        return getFriendIds(memberId);
     }
 
-    public Set<Long> playerPlayStart(long player1Id, long player2Id) {
-        Optional<Member> playerOpt1 = memberRepository.findById(player1Id);
-        Optional<Member> playerOpt2 = memberRepository.findById(player2Id);
-        if(playerOpt1.isEmpty() || playerOpt2.isEmpty()) return null;
-        Member player1 = playerOpt1.get();
-        Member player2 = playerOpt2.get();
-        player1.setIsPlaying(true);
-        player2.setIsPlaying(true);
-        memberRepository.save(player1);
-        memberRepository.save(player2);
-        List<Friend> friends1 = friendRepository.findAllByMemberId(player1Id);
-        List<Friend> friends2 = friendRepository.findAllByMemberId(player2Id);
-        Set<Long> friendsId = new HashSet<>();
-        for(Friend f : friends1) {
-            friendsId.add(f.getFriendId());
-        }
-        for(Friend f: friends2) {
-            friendsId.add(f.getFriendId());
-        }
-        return friendsId;
+    @Transactional
+    public List<Long> playerPlayStart(long memberId) {
+        memberRepository.updatePlaying(memberId, true);
+        return getFriendIds(memberId);
     }
+
+    @Transactional
     public List<Long> playerPlayEnd(long memberId) {
-        Optional<Member> playerOpt = memberRepository.findById(memberId);
-        if(playerOpt.isEmpty()) return null;
-        Member player = playerOpt.get();
-        player.setIsPlaying(false);
-        memberRepository.save(player);
-        List<Friend> friends = friendRepository.findAllByMemberId(memberId);
-        List<Long> friendsId = new ArrayList<>();
-        for(Friend f : friends) {
-            friendsId.add(f.getFriendId());
-        }
-        return friendsId;
+        memberRepository.updatePlaying(memberId, false);
+        return getFriendIds(memberId);
+    }
+
+    private List<Long> getFriendIds(long memberId) {
+        return friendRepository.findAllByMyId(memberId).stream().map(Friend::getFriendId).toList();
     }
 
     public int updateMemberInfoById(MemberUpdateRequestDto murDto) {

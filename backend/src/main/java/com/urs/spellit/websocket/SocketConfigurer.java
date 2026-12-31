@@ -14,6 +14,7 @@ public class SocketConfigurer implements WebSocketConfigurer {
 	private final SocketRoomHandler socketRoomHandler;
 	@Override
 	public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-		registry.addHandler(socketRoomHandler, "/socket").setAllowedOrigins("*");
+		registry.addHandler(socketRoomHandler, "/socket")
+				.setAllowedOrigins("*");
 	}
 }
