@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -35,23 +36,24 @@ public class MemberService {
     private final FriendWaitRepository friendWaitRepository;
     private final FriendRepository friendRepository;
 
-    public MemberResponseDto findMemberInfoById(Long memberId)
+    /** 본인의 정보 */
+    public MemberResponseDto findMyInfo(long memberId)
     {
-        Optional<Member> optional = memberRepository.findById(memberId);
-        if(optional.isEmpty()) {
-            throw new RuntimeException("로그인 유저 정보가 없습니다.");
-        }
-        MemberResponseDto member = MemberResponseDto.of(optional.get());
+        return findMemberInfo(memberId, MemberResponseDto::of);
+    }
+
+    /** 다른 회원에게 보여도 되는 정보 */
+    public MemberResponseDto findPublicInfo(long memberId)
+    {
+        return findMemberInfo(memberId, MemberResponseDto::publicOf);
+    }
+
+    private MemberResponseDto findMemberInfo(long memberId, Function<Member, MemberResponseDto> toResponse)
+    {
+        MemberResponseDto member = memberRepository.findById(memberId).map(toResponse).orElseThrow(MemberService::notFound);
         member.setDeck(this.getUserDeck(memberId));
         return member;
     }
-    /*public MemberResponseDto findMemberInfoByEmail(String email)
-    {
-        return memberRepository.findByEmail(email)
-                .map(MemberResponseDto::of)
-                .orElseThrow(()->new RuntimeException("유저 정보가 없습니다."));
-    }*/
-
 
     public List<CardEntity> getUserDeck(Long memberId) {
         List<DeckEntity> deckEntities = deckRepository.findAllByMemberId(memberId);
@@ -211,11 +213,28 @@ public class MemberService {
         return FriendResponseDto.responseRelation(addFriend,addMe);
     }
 
-    public List<FriendResponseDto> getFriendList()
+    public List<FriendInfoDto> getFriendList()
     {
-        Long myId=SecurityUtil.getCurrentMemberId();
-        List<Friend> friends=friendRepository.findAllByMemberId(myId);
-        return FriendResponseDto.responseList(friends);
+        return friendRepository.findAllByMyId(SecurityUtil.getCurrentMemberId()).stream()
+                .map(friend -> FriendInfoDto.of(friend.getMember())).toList();
+    }
+
+    /** 나에게 친구 요청을 보낸 사람들 */
+    public List<FriendInfoDto> getFriendWaitList()
+    {
+        return friendWaitRepository.findAllByMyId(SecurityUtil.getCurrentMemberId()).stream()
+                .map(wait -> FriendInfoDto.of(wait.getMember())).toList();
+    }
+
+    public boolean isFriend(long memberId, long otherId)
+    {
+        return friendRepository.existsByMyIdAndFriendId(otherId, memberId);
+    }
+
+    /** 내가 상대에게 친구 요청을 보내고 아직 답을 받지 못했는지 */
+    public boolean hasRequestedFriend(long memberId, long otherId)
+    {
+        return friendWaitRepository.existsByMyIdAndFriendId(otherId, memberId);
     }
 
     public Boolean deleteFriend(Long friendId)

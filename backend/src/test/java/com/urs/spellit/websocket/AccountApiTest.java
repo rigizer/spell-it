@@ -270,6 +270,33 @@ class AccountApiTest extends SocketTestSupport {
 
 	/* ===== 공개 범위 ===== */
 
+	@Test
+	@DisplayName("다른 회원의 이메일과 내부 정보는 알 수 없다")
+	void hidesPrivateFields() {
+		Account a = signup();
+		Account b = signup();
+		String email = member(b.id()).getEmail();
+		assertThat(json(http("GET", "/member/info/" + b.id(), b.token(), null)).path("email").asString()).isEqualTo(email);
+		assertThat(json(http("GET", "/member/info", b.token(), null)).path("email").asString()).isEqualTo(email);
+
+		JsonNode info = json(http("GET", "/member/info/" + b.id(), a.token(), null));
+		assertThat(info.toString()).doesNotContain(email);
+		assertThat(info.propertyNames()).contains("id", "nickname", "level", "deck", "gameCharacter", "profileMsg", "playCount");
+		assertThat(http("GET", "/member/info/999999999", a.token(), null).statusCode()).isEqualTo(404);
+
+		json(http("POST", "/member/friend/ask", b.token(), "{\"friendId\":" + a.id() + "}"));
+		assertThat(http("POST", "/member/friend/ask", b.token(), "{\"friendId\":999999999}").statusCode()).isEqualTo(404);
+		JsonNode wait = json(http("GET", "/member/friend/wait", a.token(), null));
+		json(http("POST", "/member/friend/accept", a.token(), "{\"friendId\":" + b.id() + "}"));
+		JsonNode friends = json(http("GET", "/member/friend/list", a.token(), null));
+		for (JsonNode list : List.of(wait, friends)) {
+			assertThat(list).hasSize(1);
+			assertThat(list.path(0).propertyNames()).containsExactlyInAnyOrder("id", "nickname", "level", "exp", "playCount",
+					"winCount", "loseCount", "drawCount", "profileMsg", "gameCharacterEntity", "isOnline", "isPlaying");
+			assertThat(list.path(0).path("gameCharacterEntity").path("englishName").asString()).isEqualTo("CB");
+		}
+	}
+
 	@ParameterizedTest
 	@CsvSource({"GET,/member/info", "GET,/member/info/1", "PUT,/member/info", "GET,/member/deck", "POST,/member/deck", "PUT,/member/character",
 			"PUT,/member/record", "POST,/member/friend/ask", "POST,/member/friend/accept", "GET,/member/friend/list",

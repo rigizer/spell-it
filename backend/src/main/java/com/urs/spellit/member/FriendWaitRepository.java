@@ -11,5 +11,6 @@ public interface FriendWaitRepository extends JpaRepository<FriendWaitEntity,Lon
     List<FriendWaitEntity> findAllByMemberId(Long memberId );
     List<FriendWaitEntity> findAllByMyId(Long myId );
 
+    boolean existsByMyIdAndFriendId(Long myId, Long friendId);
     List<FriendWaitEntity> findAllByFriendId(Long friendId);
 }

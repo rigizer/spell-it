@@ -223,7 +223,7 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 				Map<String, Object> infoMap = new HashMap<>();
 				infoMap.put("memberId", memberId);
 				if (event.equals("friendResponse")) infoMap.put("nickname", connection.getNickname());
-				infoMap.put("friend", memberService.findMemberInfoById(memberId));
+				infoMap.put("friend", memberService.findPublicInfo(memberId));
 				connectionRegistry.send(otherId, SocketMessages.of(event, infoMap));
 				break;
 		}

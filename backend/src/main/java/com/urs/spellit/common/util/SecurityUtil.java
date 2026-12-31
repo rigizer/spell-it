@@ -28,17 +28,4 @@ public class SecurityUtil {
         checkAuthentication(authentication);
         return Long.parseLong(authentication.getName());
     }
-
-    /*public static String getAnotherMemberEmail(String email)
-    {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        checkAuthentication(authentication);
-        return email;
-    }*/
-
-    public static Long getAnotherMemberId(Long userId) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        checkAuthentication(authentication);
-        return userId;
-    }
 }
