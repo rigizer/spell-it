@@ -300,7 +300,7 @@ export function LUNADefault1(props: Props & ThreeElements["group"]) {
 
   // 사운드
   useEffect(() => {
-    if (props.turn) {
+    if (!props.turn) {
       let attacked: HTMLAudioElement | null = null;
       if (props.isSpell) {
         const timers = createTimers();
