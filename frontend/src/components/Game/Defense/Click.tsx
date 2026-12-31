@@ -15,6 +15,7 @@ import image2 from "@/assets/minigame/Image2.png";
 import image3 from "@/assets/minigame/Image3.png";
 import image4 from "@/assets/minigame/Image4.png";
 import image5 from "@/assets/minigame/Image5.png";
+import { assetImage } from '@/utils/assets';
 
 interface onTimeProp {
   onTime: boolean;
@@ -112,7 +113,7 @@ const Click = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
             className="myCharacter"
             style={{ width: "400px" }}
             // src={require(`@/assets/character/AK_attack.png`)}
-            src={require(`../../../assets/character/${p1Character}_attack.png`)}
+            src={assetImage(`character/${p1Character}_attack.png`)}
             alt=""
           />
         </div>
@@ -120,7 +121,7 @@ const Click = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
           <div className="SpellBox">
             <img 
               style={{ width: 800, height: 400 }}
-              src={require(`@/assets/InGame/SpellBox.png`)}
+              src={assetImage('InGame/SpellBox.png')}
               alt=""
             />
             <div id="origin">

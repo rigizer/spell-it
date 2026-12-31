@@ -2,7 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit'
 
 // import type { PayloadAction } from '@reduxjs/toolkit'
-// import { useNavigate } from 'react-router-dom';
+// import { useNavigate } from 'react-router';
 
 
 type initialMatchingType = {

@@ -1,6 +1,6 @@
 import { useState, useContext, useEffect } from "react"
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router"
 
 import './index.css'
 
@@ -13,6 +13,7 @@ import { matchingActions } from "@/store/matching"
 import ConfirmBtn from '../../../assets/ui/ReadyConfirmBtn.png'
 import Frame from '../../../assets/ui/Frame.png'
 import { CardType } from "@/utils/Types"
+import { assetImage } from '@/utils/assets';
 
 
 const Ready = () => {
@@ -141,7 +142,7 @@ const Ready = () => {
             {selectedCards.map((card: CardType, index: number) => (
               <img 
               key={index} 
-              src={require(`../../../assets/card/icon/${card.code}.png`)} 
+              src={assetImage(`card/icon/${card.code}.png`)} 
               alt={card.code}
               onClick={(event) => removeCard(card, index)}
               ></img>
@@ -159,7 +160,7 @@ const Ready = () => {
         {myCards?.map((card, index) => (
           <img 
             key={index} 
-            src={require(`../../../assets/card/front/${card.code}.png`)} 
+            src={assetImage(`card/front/${card.code}.png`)} 
             alt={card.code} 
             className="mycard" 
             onClick={(e) => selectCard(card)}

@@ -21,7 +21,6 @@ import LUNAPickVoice from '@/assets/voice/LUNA_pickVoice.mp3';
 import AKPickVoice from '@/assets/voice/AK_pickVoice.mp3';
 import CBPickVoice from '@/assets/voice/CB_pickVoice.mp3';
 
-import Module from 'module';
 
 
 

@@ -98,7 +98,6 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
       } else if (type === 'otherReady'){
         console.log('otherReady 입니다.') 
         dispatch(matchingActions.setOtherReady(true))
-        dispatch(gameActions.endSettle)
         
       }else if (type === 'toReady') {
         console.log('toReady 입니다.')

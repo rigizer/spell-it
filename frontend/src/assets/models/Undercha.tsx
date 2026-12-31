@@ -17,7 +17,8 @@
 
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -27,10 +28,10 @@ type GLTFResult = GLTF & {
     undercha: THREE.MeshStandardMaterial;
   };
 };
-export default function Undercha(props: JSX.IntrinsicElements["group"]) {
+export default function Undercha(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/undercha.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
   return (
     <group {...props} dispose={null} scale={[3, 3, 3]}>
       <mesh

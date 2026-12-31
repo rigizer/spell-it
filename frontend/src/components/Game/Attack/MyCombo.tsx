@@ -13,6 +13,7 @@ import Timer from "@/components/Game/Items/Timer";
 import ProfileHp from "../Items/ProfileHp";
 import { settleActions } from '@/store/settle';
 import game, { gameActions } from '@/store/game';
+import { assetImage } from '@/utils/assets';
 
 const MyCombo = ({attack}: {attack: AttackType}) => {
     const dispatch = useDispatch();
@@ -262,7 +263,7 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
                       style={{ width: "150px", height: "150px" }}
                       className={`effectImgTag-${idx} hiddenEffect`}
                       key={idx}
-                      src={require(`../../../assets/effect/${card.card.code}.png`)}
+                      src={assetImage(`effect/${card.card.code}.png`)}
                       alt=""
                     />
                   )
@@ -272,7 +273,7 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
               <img
                 className="myCharacter"
                 style={{ width: "400px" }}
-                src={require(`../../../assets/character/${p1Character}_attack.png`)}
+                src={assetImage(`character/${p1Character}_attack.png`)}
                 alt=""
               />
             )}
@@ -281,14 +282,14 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
             <div className="SpellBox">
               <img
                 style={{ width: 800, height: 400 }}
-                src={require(`../../../assets/InGame/SpellBox.png`)}
+                src={assetImage('InGame/SpellBox.png')}
                 alt=""
               />
               <div id="origin">
                 <div>
                   <img
                     className="characterComboImg"
-                    src={require(`../../../assets/character/${p1Character}_combo.png`)}
+                    src={assetImage(`character/${p1Character}_combo.png`)}
                     alt=""
                   />
                   <div className="prior">
@@ -300,7 +301,7 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
             </div>
             <div className="spell-bar-box">
               <img
-                src={require(`../../../assets/InGame/SkillBar.png`)}
+                src={assetImage('InGame/SkillBar.png')}
                 alt=""
                 style={{ width: "100%", height: "140px" }}
               />
@@ -311,7 +312,7 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
                       <img
                         style={{ width: "100px", margin: "10px" }}
                         key={idx}
-                        src={require(`../../../assets/card/icon/${card.card.code}.png`)}
+                        src={assetImage(`card/icon/${card.card.code}.png`)}
                         alt=""
                       />
                     )
@@ -328,7 +329,7 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
                       style={{ width: "150px", height: "150px" }}
                       className={`effectImgTag-${idx} hiddenEffect`}
                       key={idx}
-                      src={require(`../../../assets/effect/${card.card.code}.png`)}
+                      src={assetImage(`effect/${card.card.code}.png`)}
                       alt=""
                     />
                   )
@@ -338,7 +339,7 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
               <img
                 className="yourCharacter"
                 style={{ width: "400px" }}
-                src={require(`../../../assets/character/${p2Character}_attack.png`)}
+                src={assetImage(`character/${p2Character}_attack.png`)}
                 alt=""
               />
             )}

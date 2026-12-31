@@ -10,7 +10,7 @@ import '@/index.css';
 import addFriendModalBodyFrame from '@/assets/ui/addFriendModalBodyFrame.svg';
 import API from '@/utils/API';
 import { friendsActions } from '@/store/friends';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 type Props = {
 

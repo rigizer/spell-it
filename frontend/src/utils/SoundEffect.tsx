@@ -1,8 +1,8 @@
 import useSound from 'use-sound';
+import CardFlip from '@/assets/soundeffect/CardFlip.mp3';
 
 
 function SE(src:string) {
-  const CardFlip = require("../assets/soundeffect/CardFlip.mp3");
   const [play] = useSound(src)
   if (src === CardFlip) {
     return play()

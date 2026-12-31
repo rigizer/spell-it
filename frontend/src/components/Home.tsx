@@ -33,7 +33,7 @@ import API from "@/utils/API";
 import { UserEntityType } from "@/utils/Types";
 import { friendsActions } from "@/store/friends";
 import { authActions } from "@/store/auth";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 
 import styles from "./Home.module.css";
 import { userActions } from "../store/user";

@@ -5,6 +5,7 @@ import { gameActions } from "@/store/game";
 import image1 from "@/assets/minigame/Image1.png";
 import "./Blow.css";
 import { RootState } from "@/store";
+import { assetImage } from '@/utils/assets';
 
 interface onTimeProp {
   onTime: boolean;
@@ -138,7 +139,7 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
             className="myCharacter"
             style={{ width: "400px" }}
             // src={require(`@/assets/character/AK_attack.png`)}
-            src={require(`../../../assets/character/${p1Character}_attack.png`)}
+            src={assetImage(`character/${p1Character}_attack.png`)}
             alt=""
           />
         </div>
@@ -146,7 +147,7 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
           <div className="SpellBox">
             <img
               style={{ width: 800, height: 400 }}
-              src={require(`@/assets/InGame/SpellBox.png`)}
+              src={assetImage('InGame/SpellBox.png')}
               alt=""
             />
             <div id="origin">

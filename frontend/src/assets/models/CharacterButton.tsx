@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import React, { useRef, useState } from "react";
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils } from "three";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { Sound } from "@/store/music";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -16,10 +17,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function CharacterButton(props: JSX.IntrinsicElements["group"]) {
+export default function CharacterButton(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/character.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
   const characterRef = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);
   const [y, setY] = useState(0);

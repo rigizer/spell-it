@@ -1,5 +1,5 @@
 import { useState, ChangeEvent, FormEvent, useContext, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useDispatch } from "react-redux";
 
 import { userActions } from "@/store/user";

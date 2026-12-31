@@ -24,7 +24,7 @@ const Lightning: React.FC<Props> = ({
 }: Props) => {
   const { size } = useThree();
   const sceneRef = useRef<THREE.Group>(null);
-  const lightningRef = useRef<Sprite>();
+  const lightningRef = useRef<Sprite | null>(null);
 	const dispatch = useDispatch();
 
   useLayoutEffect(() => {

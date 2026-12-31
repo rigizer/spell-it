@@ -10,6 +10,7 @@ import './Versus.css'
 import MatchFrame_blue from '../../assets/ui/match-frame-blue.png'
 import MatchFrame_red from '../../assets/ui/match-frame-red.png'
 import VS from '../../assets/ui/VS.png'
+import { assetImage } from '@/utils/assets';
 
 const Versus = () => {
 
@@ -37,7 +38,7 @@ const Versus = () => {
     <div>
       <div className="flex-container">
         <div className="player leftSlider">
-          <img src={require(`../../assets/character/${p1?.gameCharacterEntity.englishName}_win.png`)} alt="1P-character"/>
+          <img src={assetImage(`character/${p1?.gameCharacterEntity.englishName}_win.png`)} alt="1P-character"/>
           <div className="player-info">
             <img src={MatchFrame_red} alt="1P"/>
             <div className="player1">
@@ -57,7 +58,7 @@ const Versus = () => {
         <img src={VS} alt="vs" className="vs"/>
 
         <div className="player rightSlider">
-          <img src={require(`../../assets/character/${p2?.gameCharacterEntity.englishName}_win.png`)} alt="2P-character"/>
+          <img src={assetImage(`character/${p2?.gameCharacterEntity.englishName}_win.png`)} alt="2P-character"/>
           <div className="player-info">
             <img src={MatchFrame_blue} alt="2P"/>
             <div className="player2">

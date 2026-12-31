@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import React, { useState, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
 import { MathUtils } from "three";
 import { useFrame } from "@react-three/fiber";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 
 import { RootState } from "@/store";
 import { Sound } from "@/store/music";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -19,10 +20,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function MypageButton(props: JSX.IntrinsicElements["group"]) {
+export default function MypageButton(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/mypagebutton.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
 
   const myPageRef = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);

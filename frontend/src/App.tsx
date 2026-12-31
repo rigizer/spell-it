@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router";
 import { WebSocketProvider } from "./store/websocket";
 import { useSelector } from "react-redux";
 import { RootState } from "./store";

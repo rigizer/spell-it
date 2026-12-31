@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -11,10 +12,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function Background(props: JSX.IntrinsicElements["group"]) {
+export default function Background(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/settleglb/background.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
   return (
     <group {...props} dispose={null} scale={[9, 9, 9]}>
       <mesh

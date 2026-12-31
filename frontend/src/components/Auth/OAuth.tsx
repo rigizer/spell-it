@@ -8,10 +8,10 @@ const KakaoRedirectHandler = () => {
     let params = new URL(document.location.toString()).searchParams;
     let code = params.get("code");
     let grant_type = "authorization_code";
-    let client_id = process.env.REACT_APP_KAKAO_API_KEY;
+    let client_id = import.meta.env.REACT_APP_KAKAO_API_KEY;
     axios
       .post(
-        `https://kauth.kakao.com/oauth/token?grant_type=${grant_type}&client_id=${client_id}&redirect_uri=${process.env.REACT_APP_HERE}login/oauth&code=${code}`,
+        `https://kauth.kakao.com/oauth/token?grant_type=${grant_type}&client_id=${client_id}&redirect_uri=${import.meta.env.REACT_APP_HERE}login/oauth&code=${code}`,
         {
           headers: {
             "Content-type": "application/x-www-form-urlencoded;charset=utf-8",

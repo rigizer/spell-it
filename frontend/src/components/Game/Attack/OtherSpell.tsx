@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useRef } from "react";
+import { useState, useEffect, useContext, useRef, type ReactElement } from "react";
 import { AttackType, CardType } from '@/utils/Types'
 import { useDispatch, useSelector } from "react-redux";
 
@@ -10,6 +10,7 @@ import Timer from "@/components/Game/Items/Timer";
 import { gameActions } from "@/store/game";
 import ProfileHp from "../Items/ProfileHp";
 import Particle from "../../Test/Particle"
+import { assetImage } from '@/utils/assets';
 
 interface Spell {
     name: string;
@@ -43,11 +44,11 @@ const OtherSpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   console.log('spell ', attack.card.spell)
   
 
-  const [spanEl, setSpanEl] = useState<JSX.Element[]>([]);
+  const [spanEl, setSpanEl] = useState<ReactElement[]>([]);
   const reg = /[~!@#$%^&*()_|+\-=?;:'",.<>\{\}\[\]\\\/ ]/gim;
 
 
-  const spanList: JSX.Element[] = [];
+  const spanList: ReactElement[] = [];
 
   // 타이머 띄우기
   // const sec = useRef<number>(attack.card.cost);
@@ -169,10 +170,10 @@ const OtherSpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
         </div>
 
         <div className="attack-bottom-items">
-          {attack.isMine && <img className="myCharacter" style={{width: '400px'}} src={require(`../../../assets/character/${p1Character}_attack.png`)} alt="" /> }
+          {attack.isMine && <img className="myCharacter" style={{width: '400px'}} src={assetImage(`character/${p1Character}_attack.png`)} alt="" /> }
           <div className="SpellandBar">
             <div className="SpellBox">
-              <img style={{ width: 800, height: 400}} src={require(`../../../assets/InGame/SpellBox.png`)} alt="" />
+              <img style={{ width: 800, height: 400}} src={assetImage('InGame/SpellBox.png')} alt="" />
               {showReady && <h1 className="readyText">{p2nickname}님이 주문을 외웁니다</h1>}
               {showStart && <h1 className="startText">START</h1>}
               <div id='origin'>
@@ -180,15 +181,15 @@ const OtherSpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
             </div>
             </div>
             <div className="spell-bar-box">
-              <img src={require(`../../../assets/InGame/SkillBar.png`)} alt="" style={{width: '100%', height: '140px'}} />
+              <img src={assetImage('InGame/SkillBar.png')} alt="" style={{width: '100%', height: '140px'}} />
               <div className="cardList">
                 {attackCardList.map((card: AttackType, idx: number) => (
-                  !(card.isMine) && <img style={{width: '100px', margin: "10px"}} key={idx} src={require(`../../../assets/card/icon/${card.card.code}.png`)} alt="" />
+                  !(card.isMine) && <img style={{width: '100px', margin: "10px"}} key={idx} src={assetImage(`card/icon/${card.card.code}.png`)} alt="" />
                 ))}
               </div>
             </div>
           </div>
-          {!attack.isMine && <img className="yourCharacter" style={{width: '400px'}} src={require(`../../../assets/character/${p2Character}_attack.png`)} alt="" /> }
+          {!attack.isMine && <img className="yourCharacter" style={{width: '400px'}} src={assetImage(`character/${p2Character}_attack.png`)} alt="" /> }
         </div>
         {/* <div className="otherSpellParticle">
           <Particle/>

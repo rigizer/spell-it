@@ -1,6 +1,6 @@
 import react, { useState, useContext, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import attack, { attackActions } from "@/store/attack";
 import { RootState } from "@/store/";
 import { AttackType } from "@/utils/Types";
@@ -15,6 +15,7 @@ import { gameActions } from "@/store/game";
 import Skills from "./Skills";
 import { dispose } from "@react-three/fiber";
 import API from "@/utils/API";
+import { assetImage } from '@/utils/assets';
 
 function Settle() {
   const dispatch = useDispatch();
@@ -306,7 +307,7 @@ function Settle() {
                         key={i}
                         style={{ height: "100px" }}
                         className={`spellEffect-${i}`}
-                        src={require(`../../../assets/effect/${attack.card.code}.png`)}
+                        src={assetImage(`effect/${attack.card.code}.png`)}
                         alt="없음,,"
                       />
                     );
@@ -316,7 +317,7 @@ function Settle() {
               <img
                 className="myCharacter"
                 style={{ width: "330px" }}
-                src={require(`../../../assets/character/${p1Character}_attack.png`)}
+                src={assetImage(`character/${p1Character}_attack.png`)}
                 alt=""
               />
             </div>
@@ -332,7 +333,7 @@ function Settle() {
                         key={i}
                         style={{ height: "100px" }}
                         className={`spellEffect-${i}`}
-                        src={require(`../../../assets/effect/${attack.card.code}.png`)}
+                        src={assetImage(`effect/${attack.card.code}.png`)}
                         alt="없음,,"
                       />
                     );
@@ -342,7 +343,7 @@ function Settle() {
               <img
                 className="yourCharacter"
                 style={{ width: "330px" }}
-                src={require(`../../../assets/character/${p2Character}_attack.png`)}
+                src={assetImage(`character/${p2Character}_attack.png`)}
                 alt=""
               />
             </div>

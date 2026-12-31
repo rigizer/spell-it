@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 
 import { RootState } from '@/store';
 
 import './NotFound404.css'
+import { assetImage } from '@/utils/assets';
 
 const NotFound404 = () => {
 
@@ -63,7 +64,7 @@ const NotFound404 = () => {
         <span className='not-found-bubble-small' onClick={onSignup}> 회원가입</span>
       </div>
       <div className='not-found-character'>
-        <img src={require(`../src/assets/character/${chrarcter}_lose.png`)} alt="bubble"/>
+        <img src={assetImage(`character/${chrarcter}_lose.png`)} alt="bubble"/>
       </div>
     </div>
   )

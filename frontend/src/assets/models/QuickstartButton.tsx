@@ -1,31 +1,32 @@
 import { useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
-import { MathUtils, Vector3 } from "three";
+import { MathUtils, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from "three";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
 
 import { Sound } from '@/store/music';
+import type { ThreeElements } from '@react-three/fiber';
 
 
 type GLTFResult = GLTF & {
   nodes: {
-    quickstartbutton: THREE.Mesh;
+    quickstartbutton: Mesh;
   };
   materials: {
-    quickstartbutton: THREE.MeshStandardMaterial;
+    quickstartbutton: MeshStandardMaterial;
   };
 };
 
 export default function QuickstartButton(
-  props: JSX.IntrinsicElements["group"]
+  props: ThreeElements["group"]
 ) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/quickstartbutton.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
 
-  const quickRef = useRef<THREE.Mesh>(null);
+  const quickRef = useRef<Mesh>(null);
   // 호버유무에 따라 quickRef의 트렌지션 수행
   const [hover, setHover] = useState(false);
   // y값 transition 관리 state
@@ -35,7 +36,7 @@ export default function QuickstartButton(
   const [isQuick, setIsQuick] = useState(false);
 
   // 카메라의 ref
-  const cameraRef = useRef<THREE.PerspectiveCamera>(null);
+  const cameraRef = useRef<PerspectiveCamera>(null);
 
   // 이동할 타겟들의 위치를 담은 배열
   const targetPositions = [
