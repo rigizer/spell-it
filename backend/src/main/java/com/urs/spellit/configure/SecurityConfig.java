@@ -2,16 +2,20 @@ package com.urs.spellit.configure;
 
 import com.urs.spellit.security.jwt.JwtAccessDeniedHandler;
 import com.urs.spellit.security.jwt.JwtAuthenticationEntryPoint;
+import com.urs.spellit.security.jwt.JwtFilter;
 import com.urs.spellit.security.jwt.TokenProvider;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @RequiredArgsConstructor
@@ -25,45 +29,38 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // h2 database 테스트가 원활하도록 관련 API 들은 전부 무시
     @Bean
-    public WebSecurityCustomizer webSecurityCustomizer() {
-        return (web) -> web.ignoring()
-                .antMatchers("/h2-console/**", "/favicon.ico");
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
             // CSRF 설정 Disable
-        http.csrf().disable()
+            .csrf(csrf -> csrf.disable())
 
             // exception handling 할 때 우리가 만든 클래스를 추가
-            .exceptionHandling()
-            .authenticationEntryPoint(jwtAuthenticationEntryPoint)
-            .accessDeniedHandler(jwtAccessDeniedHandler)
+            .exceptionHandling(handling -> handling
+                .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                .accessDeniedHandler(jwtAccessDeniedHandler))
 
-            // h2-console 을 위한 설정을 추가
-            .and()
-            .headers()
-            .frameOptions()
-            .sameOrigin()
+            .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
 
             // 시큐리티는 기본적으로 세션을 사용
             // 여기서는 세션을 사용하지 않기 때문에 세션 설정을 Stateless 로 설정
-            .and()
-            .sessionManagement()
-            .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-            // 로그인, 회원가입 API 는 토큰이 없는 상태에서 요청이 들어오기 때문에 permitAll 설정
-            .and()
-            .authorizeRequests()
-            .antMatchers("/auth/withdrawal", "/auth/logout").authenticated() // 본인만 가능
-            .antMatchers("/auth/**", "/socket","/swagger-ui/**","/member/**", "/ov/sessions", "/ov/sessions/**").permitAll()
-            .anyRequest().authenticated()   // 나머지 API 는 전부 인증 필요
+            .authorizeHttpRequests(auth -> auth
+                // 예외 발생 시 내부적으로 /error 로 넘어가는 요청은 원래 상태 코드를 그대로 응답
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers("/auth/withdrawal", "/auth/logout").authenticated() // 본인만 가능
+                // 로그인, 회원가입 API 는 토큰이 없는 상태에서 요청이 들어오기 때문에 permitAll 설정
+                .requestMatchers("/auth/**", "/socket", "/swagger-ui/**", "/member/**", "/ov/sessions", "/ov/sessions/**").permitAll()
+                .anyRequest().authenticated())   // 나머지 API 는 전부 인증 필요
 
-            // JwtFilter 를 addFilterBefore 로 등록했던 JwtSecurityConfig 클래스를 적용
-            .and()
-            .apply(new JwtSecurityConfig(tokenProvider));
+            // 토큰의 인증 정보를 SecurityContext 에 저장하는 필터
+            .addFilterBefore(new JwtFilter(tokenProvider), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

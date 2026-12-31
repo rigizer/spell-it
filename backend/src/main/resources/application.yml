@@ -2,16 +2,12 @@ server:
   port: 8080
   servlet:
     context-path: /api
-    encoding:
-      charset: UTF-8
-      enabled: true
-      force: true
   ssl:
     enabled: false
 spring:
-  mvc:
-    pathmatch:
-      matching-strategy: ant_path_matcher
+  jackson:
+    # 요청/응답 JSON 처리 규칙을 기존과 같게 유지
+    use-jackson2-defaults: true
   datasource:
     driver-class-name: org.mariadb.jdbc.Driver
     url: ${DB_URL:jdbc:mariadb://localhost:3306/spellit}
@@ -30,6 +26,10 @@ spring:
       mode: always
       encoding: UTF-8
   servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
     multipart:
       location: ${java.io.tmpdir}
       enabled: true

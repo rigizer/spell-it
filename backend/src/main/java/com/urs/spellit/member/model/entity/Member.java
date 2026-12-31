@@ -11,9 +11,11 @@ import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -91,6 +93,7 @@ public class Member extends BaseTimeEntity {
     private String startSpell;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR) // 기존 컬럼 타입(varchar) 유지, 없으면 enum 타입으로 바뀐다
     private Authority authority;
 
     public void changeIsDeleted(boolean isDeleted)

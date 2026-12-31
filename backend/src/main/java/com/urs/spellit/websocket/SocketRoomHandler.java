@@ -1,7 +1,5 @@
 package com.urs.spellit.websocket;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -25,6 +23,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 
@@ -42,7 +41,8 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 	HashMap<Integer, String> room_host = new HashMap<>();
 	HashMap<Long, WebSocketSession> allPlayers = new HashMap<>();
 	private final RoomManager roomManager;
-	private final ObjectMapper mapper = new ObjectMapper();
+	// 기존 메시지 형식(필드 순서, 미정의 필드 거부 등)을 유지
+	private final JsonMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
 	final private MyParser myParser;
 
 	@Override
@@ -397,13 +397,13 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 		}
 		return false;
 	}
-	public TextMessage makeTextMsg(String type, Object obj) throws JsonProcessingException {
+	public TextMessage makeTextMsg(String type, Object obj) {
 		HashMap<String, Object> dto = new HashMap<>();
 		dto.put("type", type);
 		dto.put("info", obj);
 		return new TextMessage(mapper.writeValueAsString(dto));
 	}
-	public TextMessage makeTextMsg(String type, Map infoMap) throws JsonProcessingException {
+	public TextMessage makeTextMsg(String type, Map infoMap) {
 		HashMap<String, Object> dto = new HashMap<>();
 		dto.put("type", type);
 		dto.put("info", infoMap);

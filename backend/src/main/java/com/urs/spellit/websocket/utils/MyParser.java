@@ -1,13 +1,12 @@
 package com.urs.spellit.websocket.utils;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,9 +14,10 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class MyParser {
-    private final ObjectMapper mapper = new ObjectMapper();
+    // 기존 메시지 형식(필드 순서, 미정의 필드 거부 등)을 유지
+    private final JsonMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
 
-    public Object getBackData(JsonElement data) throws JsonProcessingException {
+    public Object getBackData(JsonElement data) {
         try{
             Object res = mapper.readValue(data.toString(), Object.class);
             return res;
@@ -46,11 +46,11 @@ public class MyParser {
         }
         return jsonElement.getAsLong();
     }
-    public <T> T getObject(String key, JsonElement json, Class<T> type) throws JsonProcessingException {
+    public <T> T getObject(String key, JsonElement json, Class<T> type) {
         JsonElement jsonElement = json.getAsJsonObject().get(key);
         return mapper.readValue(jsonElement.toString(), type);
     }
-    public <T> List<T> getList(String key, JsonElement json, Class<T> type) throws JsonProcessingException {
+    public <T> List<T> getList(String key, JsonElement json, Class<T> type) {
         List<T> list = new ArrayList<>();
         JsonArray jsonArray = json.getAsJsonObject().get(key).getAsJsonArray();
         if(jsonArray.isJsonNull()) return list;
