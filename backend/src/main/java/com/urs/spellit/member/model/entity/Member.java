@@ -1,5 +1,6 @@
 package com.urs.spellit.member.model.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.urs.spellit.common.model.BaseTimeEntity;
 import com.urs.spellit.game.entity.DeckEntity;
@@ -32,6 +33,7 @@ public class Member extends BaseTimeEntity {
 
     @Column(nullable = false, length = 40, unique = true)
     private String email;
+    @JsonIgnore // 친구 목록 등 응답에 비밀번호 해시가 노출되지 않도록
     @Column(nullable = false)
     private String password;
     @Column(nullable = false,length = 10, unique = true)
