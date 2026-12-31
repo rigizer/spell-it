@@ -72,12 +72,13 @@ function Settle() {
 		setIdx((prev)=> prev+1)
 	}
 
+  // 여러 공격이 한꺼번에 적용되면 0 보다 작아질 수 있다. 너비가 음수면 막대가 줄지 않고 그대로 남는다
   const p1HpStyle = {
-    width: `${(p1Hp / defaultHP) * 385}px`,
+    width: `${(Math.max(p1Hp, 0) / defaultHP) * 385}px`,
     backgroundColor: p1Hp > 100 ? "#FFF500" : "#FF0000",
   };
   const p2HpStyle = {
-    width: `${(p2Hp / defaultHP) * 385}px`,
+    width: `${(Math.max(p2Hp, 0) / defaultHP) * 385}px`,
     backgroundColor: p2Hp > 100 ? "#FFF500" : "#FF0000",
   };
 
