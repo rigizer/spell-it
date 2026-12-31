@@ -2,7 +2,6 @@ import API from '@/utils/API';
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit' 
 import { DeckType } from '@/utils/Types'
-import { uniqueCards } from '@/utils/deck';
 
 
 type GameCharacterType = {
@@ -71,12 +70,12 @@ const userSlice = createSlice({
     setDeck(state, action: PayloadAction<Array<DeckType>>) {
       state.deck = action.payload
     },
-    // 덱을 바꾸면 store/deckSaver 가 서버에 저장한다. 서버는 같은 카드가 여러 장인 덱을 받지 않는다
+    // 덱을 바꾸면 store/deckSaver 가 서버에 저장한다
     addCard(state, action: PayloadAction<DeckType>) {
-      state.deck = uniqueCards([...state.deck, action.payload])
+      state.deck.push(action.payload)
     },
     removeCard(state, action: PayloadAction<number>) {
-      state.deck = uniqueCards(state.deck.filter((_, index) => index !== action.payload))
+      state.deck.splice(action.payload, 1)
     },
     setCharacter(state, action: PayloadAction<GameCharacterType>) {
       state.gameCharacter = action.payload;

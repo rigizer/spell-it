@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router";
 import API from '@/utils/API';
 import { WebSocketContext } from '@/store/websocket';
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import user, { userActions, userInitialType } from "@/store/user";
 
 import homeBtn from "../../../assets/result/homeBtn.png"
@@ -14,11 +14,8 @@ import turnsImg from "../../../assets/result/turnsImg.png";
 import friendaddBtn from "../../../assets/result/friendaddBtn.png";
 import { playerActions } from "@/store/player";
 import { gameActions } from "@/store/game";
-import { noticeActions } from "@/store/notice";
 import { Sound } from '@/store/music';
 import { assetImage } from '@/utils/assets';
-import { apiErrorMessage } from '@/utils/apiError';
-import { SessionExpiredError } from '@/utils/auth';
 
 const Result = () => {
   const navigate = useNavigate();
@@ -112,11 +109,7 @@ const Result = () => {
   // })
 
 
-  // 응답을 기다리는 동안 다시 누르면 성공한 요청을 '이미 보낸 요청'으로 알리게 된다
-  const requesting = useRef(false);
   const addFriendRequest = () => {
-    if (requesting.current) return;
-    requesting.current = true;
 		API.post('member/friend/ask', {
 			friendEmail: '',
 			friendId: p2Info?.memberId,
@@ -133,13 +126,11 @@ const Result = () => {
 						otherId: data
 					}
 				})
-				dispatch(noticeActions.show({ message: '친구 요청을 보냈습니다.' }));
+				alert("친구 요청을 보냈습니다.");
 			})
-      .catch((err) => {
-        if (err instanceof SessionExpiredError) return;
-        dispatch(noticeActions.show({ message: apiErrorMessage(err, '친구 요청을 보내지 못했습니다.\n잠시 후 다시 시도해 주세요.') }));
+      .catch(() => {
+        console.log('이미 친구 입니다');
       })
-      .finally(() => { requesting.current = false; })
 	}
   
   return (

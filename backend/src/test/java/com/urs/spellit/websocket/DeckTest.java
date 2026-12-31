@@ -6,7 +6,6 @@ import com.urs.spellit.game.entity.DeckEntity;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
@@ -33,7 +32,7 @@ class DeckTest extends SocketTestSupport {
 	@DisplayName("카드를 5장까지 순서대로 저장한다")
 	void savesDeck() {
 		Account account = signup();
-		for (List<Integer> ids : List.of(List.of(14, 2, 3, 9, 1), List.of(7), List.<Integer>of(), List.of(6))) {
+		for (List<Integer> ids : List.of(List.of(14, 2, 3, 9, 1), List.of(7), List.<Integer>of(), List.of(6, 6))) {
 			assertThat(ids(json(save(account, ids)))).isEqualTo(ids);
 			assertThat(ids(json(http("GET", "/member/deck", account.token(), null)))).isEqualTo(ids);
 		}
@@ -41,7 +40,6 @@ class DeckTest extends SocketTestSupport {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"[{\"id\":1},{\"id\":2},{\"id\":3},{\"id\":4},{\"id\":5},{\"id\":6}]", "[{\"id\":999}]", "[{\"id\":0}]",
-			"[{\"id\":6},{\"id\":6}]", "[{\"id\":1},{\"id\":2},{\"id\":3},{\"id\":4},{\"id\":1}]", "[{\"id\":6},{\"id\":\"6\"}]",
 			"[{}]", "[null]", "null", "{}", "", "[{\"id\":\"x\"}]"})
 	@DisplayName("규칙에 맞지 않는 덱은 저장하지 않고 이전 덱을 유지한다")
 	void rejectsInvalidDeck(String body) {
@@ -50,17 +48,6 @@ class DeckTest extends SocketTestSupport {
 		assertThat(before).hasSize(5);
 		assertThat(http("POST", "/member/deck", account.token(), body).statusCode()).isEqualTo(400);
 		assertThat(ids(json(http("GET", "/member/deck", account.token(), null)))).isEqualTo(before);
-	}
-
-	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = {"[{\"id\":6},{\"id\":6}] | 같은 카드는 한 장만 넣을 수 있습니다.", "[{\"id\":999}] | 존재하지 않는 카드입니다.",
-			"[{\"id\":1},{\"id\":2},{\"id\":3},{\"id\":4},{\"id\":5},{\"id\":6}] | 카드는 5장까지 고를 수 있습니다."})
-	@DisplayName("덱을 저장하지 못한 이유를 알려준다")
-	void explainsInvalidDeck(String body, String message) {
-		HttpResponse<String> response = http("POST", "/member/deck", signup().token(), body);
-		assertThat(response.statusCode()).isEqualTo(400);
-		assertThat(GameClient.MAPPER.readTree(response.body()).path("code").asString()).isEqualTo("INVALID_DECK");
-		assertThat(GameClient.MAPPER.readTree(response.body()).path("message").asString()).isEqualTo(message);
 	}
 
 	@Test
@@ -86,15 +73,12 @@ class DeckTest extends SocketTestSupport {
 		Account account = signup();
 		try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
 			for (int round = 0; round < 10; round++) {
-				List<List<Integer>> decks = IntStream.rangeClosed(1, 8).mapToObj(i -> List.of(i, i + 1, i + 2, i + 3, i + 4)).toList();
-				List<CompletableFuture<HttpResponse<String>>> saves = decks.stream()
-						.map(deck -> CompletableFuture.supplyAsync(() -> save(account, deck), executor)).toList();
-				CompletableFuture<HttpResponse<String>> rejected =
-						CompletableFuture.supplyAsync(() -> save(account, List.of(14, 14)), executor);
+				List<CompletableFuture<HttpResponse<String>>> saves = IntStream.rangeClosed(1, 8)
+						.mapToObj(id -> CompletableFuture.supplyAsync(() -> save(account, List.of(id, id, id, id, id)), executor)).toList();
 				assertThat(saves).allSatisfy(s -> assertThat(s.join().statusCode()).as(s.join().body()).isEqualTo(200));
-				assertThat(rejected.join().statusCode()).isEqualTo(400);
 				assertThat(deckRepository.countByMember_Id(account.id())).isEqualTo(5);
-				assertThat(decks).contains(ids(json(http("GET", "/member/deck", account.token(), null))));
+				assertThat(ids(json(http("GET", "/member/deck", account.token(), null)))).hasSize(5).containsOnly(
+						ids(json(http("GET", "/member/deck", account.token(), null))).getFirst());
 			}
 		}
 	}
@@ -110,30 +94,6 @@ class DeckTest extends SocketTestSupport {
 		assertThat(json(http("GET", "/member/info", account.token(), null)).path("deck")).hasSize(5);
 		json(save(account, List.of(1, 2)));
 		assertThat(deckRepository.countByMember_Id(account.id())).isEqualTo(2);
-	}
-
-	@Test
-	@DisplayName("예전에 같은 카드가 여러 장 저장된 덱은 그대로 쓰고, 겹치지 않게 다시 저장할 수 있다")
-	void keepsLegacyDuplicatesUntilSaved() {
-		Account account = signup();
-		json(save(account, List.of(1, 2, 3)));
-		for (int i = 0; i < 2; i++) {
-			deckRepository.save(DeckEntity.builder().member(member(account.id())).card(CardEntity.builder().id(6L).build()).build());
-		}
-		List<Integer> legacy = List.of(1, 2, 3, 6, 6);
-		assertThat(ids(json(http("GET", "/member/deck", account.token(), null)))).isEqualTo(legacy);
-		assertThat(ids(json(http("GET", "/member/info", account.token(), null)).path("deck"))).isEqualTo(legacy);
-
-		GameClient[] p = match(login(account), login());
-		GameClient me = p[0].id == account.id() ? p[0] : p[1];
-		assertThat(ids(me.deck)).isEqualTo(legacy);
-		playTurn(p, 500, 0);
-		p[0].expect("gameOver");
-
-		assertThat(save(account, legacy).statusCode()).isEqualTo(400);
-		assertThat(ids(json(http("GET", "/member/deck", account.token(), null)))).isEqualTo(legacy);
-		json(save(account, List.of(1, 2, 3, 6)));
-		assertThat(ids(json(http("GET", "/member/deck", account.token(), null)))).isEqualTo(List.of(1, 2, 3, 6));
 	}
 
 	private HttpResponse<String> save(Account account, List<Integer> ids) {

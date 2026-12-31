@@ -97,8 +97,8 @@ public class MemberService {
     }
 
     /**
-     * 덱 전체를 바꾼다. 카드를 하나씩 고를 때마다 저장하므로 5장보다 적거나 비어 있을 수 있다.
-     * 예전에 같은 카드가 여러 장 저장된 덱은 그대로 쓰지만, 새로 저장할 때는 한 장씩만 받는다. 모든 카드는 누구나 쓸 수 있다.
+     * 덱 전체를 바꾼다. 카드를 하나씩 고를 때마다 저장하므로 5장보다 적거나 비어 있을 수 있고, 같은 카드를 여러 장 넣을 수 있다.
+     * 모든 카드는 누구나 쓸 수 있다.
      */
     // 겹친 저장이 섞이지 않게 회원 행을 잠그고 한 트랜잭션으로 처리한다. 격리 수준은 recordResults 와 같은 이유
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -111,50 +111,46 @@ public class MemberService {
             deck.add(Optional.ofNullable(card).map(CardIdDto::id).flatMap(cardRepository::findById)
                     .orElseThrow(() -> ApiException.badRequest("INVALID_DECK", "존재하지 않는 카드입니다.")));
         }
-        if (deck.stream().map(CardEntity::getId).distinct().count() < deck.size()) {
-            throw ApiException.badRequest("INVALID_DECK", "같은 카드는 한 장만 넣을 수 있습니다.");
-        }
         Member member = memberRepository.findWithLockById(SecurityUtil.getCurrentMemberId()).orElseThrow();
         deckRepository.deleteAllByMemberId(member.getId());
         DeckEntity.toDeck(deckRepository, member, deck);
         return deck;
     }
 
-    //친구 요청을 하는 입장. 상대는 id 로 받고, id 가 없거나 0이면 닉네임으로 찾는다
+    //친구 요청을 하는 입장
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public FriendWaitResponseDto addFriendWait(FriendWaitRequestDto friendWaitRequestDto) {
-        // 버튼을 연달아 눌러도 요청이 두 번 저장되지 않게 내 회원 행을 잠근다
-        Member me=memberRepository.findWithLockById(SecurityUtil.getCurrentMemberId()).orElseThrow(); //나
-        Long friendId=findFriend(friendWaitRequestDto).getId(); //친구Id
+        Member me=memberRepository.findById(SecurityUtil.getCurrentMemberId()).get(); //나
+        Long friendId=friendWaitRequestDto.getFriendId(); //친구Id
+        if(!memberRepository.existsById(friendId)) throw notFound();
+        //Member friend=memberRepository.findById(friendId).get(); //친구
+
+        List<FriendWaitEntity> friendWaitEntities=friendWaitRepository.findAllByMyId(friendId); //상대의 친구대기 리스트
+        List<Friend> friendEntities=friendRepository.findAllByMyId(friendId); //상대의 친구 리스트
 
         if(friendId.equals(me.getId()))
-            throw ApiException.badRequest("SELF_FRIEND", "나에게는 친구 요청을 보낼 수 없습니다.");
-        if(isFriend(me.getId(), friendId))
-            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_FRIEND", "이미 친구입니다.");
-        if(hasRequestedFriend(me.getId(), friendId))
-            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_REQUESTED", "이미 친구 요청을 보낸 상대입니다.");
-        if(hasRequestedFriend(friendId, me.getId()))
-            throw new ApiException(HttpStatus.CONFLICT, "REQUEST_RECEIVED", "상대가 이미 친구 요청을 보냈습니다.\n친구 목록에서 수락해 주세요.");
+            throw new RuntimeException(("나는 세상에서 제일 소중한 친구입니다:) "));
+
+        for(FriendWaitEntity friendWaitEntity : friendWaitEntities)
+        {
+            if(me.getId().equals(friendWaitEntity.getFriendId())) //내가 이미 상대의 친구 대기 리스트에 있음
+                throw new RuntimeException("이미 친구요청을 보낸 상대입니다.");
+        }
+
+        for(Friend friend : friendEntities)
+        {
+            if(me.getId().equals(friend.getFriendId())) //내가 이미 상대의 친구 리스트에 있음
+                throw new RuntimeException("이미 친구입니다.");
+        }
 
         //친구 대기 and 친구 리스트에 내가 없음//
 
         FriendWaitEntity friendWaitEntity=FriendWaitEntity.toBuild(friendId, me); //나 대기 객체 생성 (상대방 화면에 띄울 것이므로, 주체가 받는 상대방. 나 => friendId, 상대방 => myID)
+        friendWaitEntities.add(friendWaitEntity); //상대의 친구 대기 리스트에 나를 추가
+        //friend.changeFriendWaitList(friendWaitEntities);
         friendWaitRepository.save(friendWaitEntity); //친구 대기 리스트 저장
 
         return FriendWaitResponseDto.toResponse(friendWaitEntity.getFriendId(),friendWaitEntity.getMyId()); //내 Id, 친구 ID 반환
-    }
-
-    private Member findFriend(FriendWaitRequestDto request) {
-        Optional<Member> friend;
-        if (request.getFriendId() != null && request.getFriendId() != 0) {
-            friend = memberRepository.findById(request.getFriendId());
-        } else if (request.getFriendNickname() == null || request.getFriendNickname().isBlank()) {
-            throw ApiException.badRequest("INVALID_NICKNAME", "닉네임을 입력해 주세요.");
-        } else {
-            friend = memberRepository.findByNickname(request.getFriendNickname());
-        }
-        // 탈퇴한 회원은 없는 회원과 똑같이 알린다
-        return friend.filter(member -> !Boolean.TRUE.equals(member.getIsDeleted())).orElseThrow(MemberService::notFound);
     }
 
     //친구 수락을 하는 입장 (전제: 나의 친구대기창에 상대가 있음)
