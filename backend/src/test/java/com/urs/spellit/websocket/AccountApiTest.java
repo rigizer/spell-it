@@ -268,6 +268,39 @@ class AccountApiTest extends SocketTestSupport {
 		assertThat(changePassword(token.path("accessToken").asString(), password, "pw2").statusCode()).isEqualTo(200);
 	}
 
+	/* ===== 로그인 시도 제한 ===== */
+
+	@Test
+	@DisplayName("비밀번호를 여러 번 틀리면 그 계정과 주소의 로그인만 잠시 제한한다")
+	void throttlesFailedLogins() {
+		Account victim = signup();
+		Account other = signup();
+		int limited = 0;
+		for (int i = 0; i < 15; i++) {
+			// 앞에 붙인 가짜 주소를 바꿔도 피할 수 없다
+			if (loginFrom("198.51.100." + i + ", 203.0.113.9, 172.18.0.5", victim, "wrong" + i) == 429) limited++;
+		}
+		assertThat(limited).isBetween(3, 6);
+		assertThat(loginFrom("203.0.113.9, 172.18.0.5", victim, "pw")).isEqualTo(429);
+		assertThat(loginFrom("203.0.113.9, 172.18.0.5", other, "pw")).isEqualTo(200);
+		assertThat(loginFrom("203.0.113.77, 172.18.0.5", victim, "pw")).isEqualTo(200);
+	}
+
+	@Test
+	@DisplayName("맞는 비밀번호로는 여러 번 로그인해도 제한하지 않는다")
+	void doesNotThrottleSuccessfulLogins() {
+		Account account = signup();
+		for (int i = 0; i < 25; i++) assertThat(loginFrom("203.0.113.9", account, "pw")).isEqualTo(200);
+	}
+
+	@Test
+	@DisplayName("이메일이나 비밀번호가 없으면 로그인할 수 없다")
+	void rejectsIncompleteLogin() {
+		for (String body : List.of("{}", "{\"email\":\"a@test\"}", "{\"password\":\"pw\"}", body("email", "a".repeat(5000), "password", "pw"))) {
+			assertThat(http("POST", "/auth/login", null, body).statusCode()).as(body).isEqualTo(401);
+		}
+	}
+
 	/* ===== 공개 범위 ===== */
 
 	@Test

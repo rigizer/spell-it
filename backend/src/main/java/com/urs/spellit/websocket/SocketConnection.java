@@ -1,5 +1,6 @@
 package com.urs.spellit.websocket;
 
+import com.urs.spellit.common.util.RateLimiter;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketMessage;
 import org.springframework.web.socket.WebSocketSession;

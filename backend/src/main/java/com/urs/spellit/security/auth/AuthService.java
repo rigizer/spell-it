@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -38,6 +39,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenProvider tokenProvider;
     private final TokenSessionService tokenSessionService;
+    private final LoginLimiter loginLimiter;
     private final MemberService memberService;
     private final GameService gameService;
     private final CardRepository cardRepository;
@@ -98,12 +100,22 @@ public class AuthService {
     }
 
     // 비밀번호를 확인하는 동안 DB 연결을 잡지 않도록 트랜잭션으로 묶지 않는다
-    public TokenDto login(MemberRequestDto memberRequestDto) {
-        // 1. 실제로 검증 (사용자 비밀번호 체크) 이 이루어지는 부분
+    public TokenDto login(MemberRequestDto memberRequestDto, String clientIp) {
+        String email = memberRequestDto.getEmail();
+        String password = memberRequestDto.getPassword();
+        if (email == null || email.length() > 255 || password == null) {
+            throw new BadCredentialsException("이메일이나 비밀번호가 없습니다.");
+        }
+        // 1. 시도 횟수 제한. DB 는 대소문자 등이 달라도 같은 이메일로 보므로 회원 id 로 센다
+        String account = memberRepository.findIdByEmail(email).map(String::valueOf).orElse(email);
+        loginLimiter.tryAcquire(account, clientIp);
+
+        // 2. 실제로 검증 (사용자 비밀번호 체크) 이 이루어지는 부분
         //    authenticate 메서드가 실행이 될 때 CustomUserDetailsService 에서 만들었던 loadUserByUsername 메서드가 실행됨
         Authentication authentication = authenticationManager.authenticate(memberRequestDto.toAuthentication());
+        loginLimiter.succeeded(account, clientIp);
 
-        // 2. 인증 정보를 기반으로 JWT 토큰을 만들고 RefreshToken 저장
+        // 3. 인증 정보를 기반으로 JWT 토큰을 만들고 RefreshToken 저장
         return tokenSessionService.open(authentication);
     }
 
@@ -133,17 +145,20 @@ public class AuthService {
     }
 
     /** 비밀번호 변경. 이전 토큰은 모두 못 쓰게 되므로 새 토큰을 돌려준다 */
-    public TokenDto changePassword(UserPasswordUpdateRequestDto changePwd) {
+    public TokenDto changePassword(UserPasswordUpdateRequestDto changePwd, String clientIp) {
         MemberRules.checkNewPassword(changePwd.getPassword());
         if (!changePwd.getPassword().equals(changePwd.getPasswordConfirm())) {
             throw ApiException.badRequest("PASSWORD_MISMATCH", "새 비밀번호가 서로 다릅니다.");
         }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        Member member = memberRepository.findById(Long.parseLong(authentication.getName())).orElseThrow();
+        String account = authentication.getName();
+        Member member = memberRepository.findById(Long.parseLong(account)).orElseThrow();
+        loginLimiter.tryAcquire(account, clientIp);
         String origin = changePwd.getOriginPassword();
         if (origin == null || !passwordEncoder.matches(origin, member.getPassword())) {
             throw ApiException.badRequest("WRONG_PASSWORD", "현재 비밀번호를 확인해 주세요.");
         }
+        loginLimiter.succeeded(account, clientIp);
         return tokenSessionService.changePassword(authentication, passwordEncoder.encode(changePwd.getPassword()));
     }
 }

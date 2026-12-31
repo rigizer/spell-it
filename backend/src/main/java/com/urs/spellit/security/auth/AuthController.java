@@ -1,10 +1,12 @@
 package com.urs.spellit.security.auth;
 
+import com.urs.spellit.common.web.ClientIp;
 import com.urs.spellit.member.model.dto.MemberRequestDto;
 import com.urs.spellit.member.model.dto.MemberResponseDto;
 import com.urs.spellit.member.model.dto.UserPasswordUpdateRequestDto;
 import com.urs.spellit.security.token.dto.TokenDto;
 import com.urs.spellit.security.token.dto.TokenRequestDto;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,8 +35,8 @@ public class AuthController {
     }
 
     @PostMapping("/login") //로그인
-    public ResponseEntity<TokenDto> login(@RequestBody MemberRequestDto memberRequestDto) {
-        return ResponseEntity.ok(authService.login(memberRequestDto));
+    public ResponseEntity<TokenDto> login(@RequestBody MemberRequestDto memberRequestDto, HttpServletRequest request) {
+        return ResponseEntity.ok(authService.login(memberRequestDto, ClientIp.of(request)));
     }
 
     @PostMapping("/logout") //로그아웃
@@ -51,7 +53,7 @@ public class AuthController {
 
     // 비밀번호 변경
     @PutMapping("/changepwd")
-    public ResponseEntity<TokenDto> changePassword(@RequestBody UserPasswordUpdateRequestDto userPwdDto) {
-        return ResponseEntity.ok(authService.changePassword(userPwdDto));
+    public ResponseEntity<TokenDto> changePassword(@RequestBody UserPasswordUpdateRequestDto userPwdDto, HttpServletRequest request) {
+        return ResponseEntity.ok(authService.changePassword(userPwdDto, ClientIp.of(request)));
     }
 }
