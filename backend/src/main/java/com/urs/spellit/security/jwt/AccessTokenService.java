@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.Optional;
 
 /** REST 와 게임 소켓이 함께 쓰는 Access Token 검증 */
@@ -32,8 +33,11 @@ public class AccessTokenService {
         Authentication authentication = tokenProvider.getAuthentication(token);
         String key = authentication.getName();
         long memberId = Long.parseLong(key);
-        // 로그아웃하면 저장된 Refresh Token 이 삭제된다
-        return memberRepository.findNicknameOfLoggedInMember(memberId, key)
-                .map(nickname -> new AuthenticatedMember(memberId, nickname, tokenProvider.getExpiration(token), authentication));
+        String sessionId = tokenProvider.getSessionId(token);
+        // 로그아웃하면 저장된 Refresh Token 이 삭제되고, 다시 로그인하거나 비밀번호를 바꾸면 세션 id 가 달라진다
+        return memberRepository.findLoginOfMember(memberId, key)
+                .filter(login -> tokenProvider.isSigned(login.getRefreshToken())
+                        && Objects.equals(sessionId, tokenProvider.getSessionId(login.getRefreshToken())))
+                .map(login -> new AuthenticatedMember(memberId, login.getNickname(), tokenProvider.getExpiration(token), authentication));
     }
 }

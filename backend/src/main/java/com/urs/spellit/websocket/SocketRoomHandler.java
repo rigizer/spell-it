@@ -5,6 +5,7 @@ import com.urs.spellit.member.MemberRepository;
 import com.urs.spellit.member.MemberService;
 import com.urs.spellit.security.jwt.AccessTokenService;
 import com.urs.spellit.security.jwt.AccessTokenService.AuthenticatedMember;
+import com.urs.spellit.security.token.TokensRevokedEvent;
 import com.urs.spellit.websocket.dto.PlayerDto;
 import com.urs.spellit.websocket.dto.RoomInfo;
 import jakarta.annotation.PostConstruct;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import tools.jackson.core.JacksonException;
@@ -137,6 +139,18 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 		if (previous != null) previous.close(REPLACED);
 		// 인증하는 사이에 끊어졌으면 afterConnectionClosed 가 먼저 지나갔을 수 있다
 		if (!connections.containsValue(connection)) roomManager.disconnect(connection);
+	}
+
+	/** 로그아웃한 회원의 소켓은 닫고, 비밀번호를 바꾼 회원의 소켓은 새 토큰으로 다시 인증하게 한다 */
+	@TransactionalEventListener
+	public void onTokensRevoked(TokensRevokedEvent event) {
+		SocketConnection connection = connectionRegistry.get(event.memberId());
+		if (connection == null) return;
+		if (event.loggedOut()) {
+			close(connection, UNAUTHORIZED);
+		} else {
+			connection.revokeToken();
+		}
 	}
 
 	private void handleEvent(SocketConnection connection, String event, JsonNode input) {

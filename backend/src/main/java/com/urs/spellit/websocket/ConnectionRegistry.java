@@ -28,6 +28,11 @@ public class ConnectionRegistry {
 		return connections.containsKey(memberId);
 	}
 
+	/** @return 접속 중이 아니면 null */
+	SocketConnection get(long memberId) {
+		return connections.get(memberId);
+	}
+
 	boolean send(long memberId, TextMessage message) {
 		SocketConnection connection = connections.get(memberId);
 		if (connection == null) return false;

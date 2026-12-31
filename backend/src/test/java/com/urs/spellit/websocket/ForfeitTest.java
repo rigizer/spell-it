@@ -55,6 +55,7 @@ class ForfeitTest extends SocketTestSupport {
 		queued.expect("entQueue");
 		GameClient inviter = login();
 		GameClient invitee = login();
+		befriend(inviter, invitee);
 		inviter.send("matchRequest", Map.of("otherId", invitee.id));
 		invitee.expect("matchRequest");
 		leave(queued, how);

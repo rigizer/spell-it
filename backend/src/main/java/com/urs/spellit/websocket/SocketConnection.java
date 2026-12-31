@@ -60,6 +60,11 @@ public class SocketConnection {
 		return !Instant.now().isBefore(tokenExpiresAt);
 	}
 
+	/** 비밀번호를 바꿔 토큰이 무효가 되었다. 새 토큰으로 다시 인증하기 전에는 만료된 것과 같다 */
+	void revokeToken() {
+		tokenExpiresAt = Instant.MIN;
+	}
+
 	boolean allowVoiceSignal() {
 		return voiceSignalLimiter.tryAcquire();
 	}

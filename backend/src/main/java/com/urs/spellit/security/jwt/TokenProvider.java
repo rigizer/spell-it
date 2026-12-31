@@ -15,8 +15,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.Date;
 import java.util.stream.Collectors;
@@ -26,19 +28,29 @@ import java.util.stream.Collectors;
 public class TokenProvider {
 
     private static final String AUTHORITIES_KEY = "auth";
+    private static final String SESSION_KEY = "sid";
     private static final String BEARER_TYPE = "Bearer";
     //private static final long ACCESS_TOKEN_EXPIRE_TIME = 1000 * 60 * 30;            // 30분
     private static final long ACCESS_TOKEN_EXPIRE_TIME = 1000 * 60 * 60 *24;            // 1일
     private static final long REFRESH_TOKEN_EXPIRE_TIME = 1000 * 60 * 60 * 24 * 7;  // 7일
 
     private final SecretKey key;
+    private final SecureRandom random = new SecureRandom();
 
     public TokenProvider(@Value("${secret.key}") String secretKey) {
         byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         this.key = Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public TokenDto generateTokenDto(Authentication authentication) {
+    /** 겹치지 않는 토큰, 세션 id */
+    public String newId() {
+        byte[] id = new byte[16];
+        random.nextBytes(id);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(id);
+    }
+
+    /** @param sessionId 로그인 세션 id. 이전 버전에서 이어진 세션이면 null 이고 토큰에도 넣지 않는다 */
+    public TokenDto generateTokenDto(Authentication authentication, String sessionId) {
         // 권한들 가져오기
         String authorities = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
@@ -51,12 +63,15 @@ public class TokenProvider {
         String accessToken = Jwts.builder()
                 .subject(authentication.getName())       // payload "sub": "name"
                 .claim(AUTHORITIES_KEY, authorities)        // payload "auth": "ROLE_USER"
+                .claim(SESSION_KEY, sessionId)              // payload "sid": "..."
                 .expiration(accessTokenExpiresIn)        // payload "exp": 1516239022 (예시)
                 .signWith(key, Jwts.SIG.HS512)    // header "alg": "HS512"
                 .compact();
 
         // Refresh Token 생성
         String refreshToken = Jwts.builder()
+                .id(newId()) // 같은 초에 발급해도 서로 다르게
+                .claim(SESSION_KEY, sessionId)
                 .expiration(new Date(now + REFRESH_TOKEN_EXPIRE_TIME))
                 .signWith(key, Jwts.SIG.HS512)
                 .compact();
@@ -91,6 +106,21 @@ public class TokenProvider {
 
     public Instant getExpiration(String accessToken) {
         return parseClaims(accessToken).getExpiration().toInstant();
+    }
+
+    /** 로그인 세션 id. 이전 버전이 발급한 토큰이면 null */
+    public String getSessionId(String token) {
+        return parseClaims(token).get(SESSION_KEY, String.class);
+    }
+
+    /** 만료되었어도 이 서버가 발급한 토큰이면 true */
+    public boolean isSigned(String token) {
+        try {
+            parseClaims(token);
+            return true;
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
     }
 
     public boolean validateToken(String token) {

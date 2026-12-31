@@ -1,20 +1,13 @@
 package com.urs.spellit.security.auth;
 
-
 import com.urs.spellit.member.model.dto.MemberRequestDto;
 import com.urs.spellit.member.model.dto.MemberResponseDto;
 import com.urs.spellit.member.model.dto.UserPasswordUpdateRequestDto;
 import com.urs.spellit.security.token.dto.TokenDto;
 import com.urs.spellit.security.token.dto.TokenRequestDto;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-
-import jakarta.validation.Valid;
-
 
 @RestController
 @RequestMapping("/auth")
@@ -58,15 +51,7 @@ public class AuthController {
 
     // 비밀번호 변경
     @PutMapping("/changepwd")
-    public ResponseEntity<String> changPassword(@RequestBody UserPasswordUpdateRequestDto userPwdDto
-    ){
-        if(!userPwdDto.getPassword().equals(userPwdDto.getPasswordConfirm()))
-            return ResponseEntity.badRequest().body("");
-        int res = authService.changPassword(userPwdDto);
-        if(res == 1) {
-            return ResponseEntity.ok().build();
-        }else {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<TokenDto> changePassword(@RequestBody UserPasswordUpdateRequestDto userPwdDto) {
+        return ResponseEntity.ok(authService.changePassword(userPwdDto));
     }
 }

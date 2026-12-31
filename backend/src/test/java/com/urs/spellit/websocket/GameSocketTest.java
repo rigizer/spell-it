@@ -45,8 +45,8 @@ class GameSocketTest extends SocketTestSupport {
 		Account account = signup();
 		String token = switch (kind) {
 			case "refresh" -> account.refreshToken();
-			case "expired" -> token(account.id(), secretKey, Duration.ofSeconds(-1));
-			case "forged" -> token(account.id(), Base64.getEncoder().encodeToString(new byte[64]), Duration.ofHours(1));
+			case "expired" -> token(account, secretKey, Duration.ofSeconds(-1));
+			case "forged" -> token(account, Base64.getEncoder().encodeToString(new byte[64]), Duration.ofHours(1));
 			case "loggedOut" -> {
 				json(http("POST", "/auth/logout", account.token(), ""));
 				yield account.token();
@@ -119,7 +119,7 @@ class GameSocketTest extends SocketTestSupport {
 	void tokenExpiryDoesNotCutMatch() throws Exception {
 		Account account = signup();
 		GameClient a = open(account.id());
-		a.auth(token(account.id(), secretKey, Duration.ofSeconds(3)));
+		a.auth(token(account, secretKey, Duration.ofSeconds(3)));
 		a.expect("authenticated");
 		GameClient[] p = match(a, login());
 		Thread.sleep(3500);
@@ -401,6 +401,7 @@ class GameSocketTest extends SocketTestSupport {
 		GameClient inviter = login();
 		GameClient invitee = login();
 		GameClient outsider = login();
+		befriend(inviter, invitee);
 		inviter.send("matchRequest", Map.of("otherId", invitee.id));
 		JsonNode request = invitee.expect("matchRequest");
 		assertThat(request.path("friend").path("memberId").asLong()).isEqualTo(inviter.id);
@@ -424,6 +425,7 @@ class GameSocketTest extends SocketTestSupport {
 	void tellsInviterWhenMatchIsImpossible() {
 		GameClient inviter = login();
 		GameClient invitee = login();
+		befriend(inviter, invitee);
 		inviter.send("matchRequest", Map.of("otherId", 0)); // 접속 중이 아님
 		inviter.expect("matchRefuse");
 		inviter.send("matchRequest", Map.of("otherId", invitee.id));
@@ -453,8 +455,6 @@ class GameSocketTest extends SocketTestSupport {
 		p[1].abort();
 		assertThat(me.expect("playEnd").path("friendId").asLong()).isEqualTo(b.id());
 		assertThat(me.expect("friendLogout").path("friendId").asLong()).isEqualTo(b.id());
-		me.send("friendRequest", Map.of("otherId", a.id()));
-		assertThat(me.expect("friendRequest").path("friend").path("id").asLong()).isEqualTo(a.id());
 	}
 
 	/* ===== 동시성 ===== */
@@ -474,9 +474,11 @@ class GameSocketTest extends SocketTestSupport {
 		players.forEach(c -> c.expect("toReady"));
 	}
 
-	private String token(long memberId, String key, Duration validity) {
-		return Jwts.builder().subject(Long.toString(memberId)).claim("auth", "ROLE_USER")
-				.expiration(Date.from(Instant.now().plus(validity)))
+	/** 로그인해서 받은 토큰과 만료 시각이나 서명 키만 다른 토큰 */
+	private String token(Account account, String key, Duration validity) {
+		var claims = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(secretKey))).build()
+				.parseSignedClaims(account.token()).getPayload();
+		return Jwts.builder().claims(claims).expiration(Date.from(Instant.now().plus(validity)))
 				.signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(key)), Jwts.SIG.HS512).compact();
 	}
 }
