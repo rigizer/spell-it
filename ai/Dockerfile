@@ -12,7 +12,7 @@ RUN case "$TARGETARCH" in \
       --only-binary=:all: --python-version 3.14 --implementation cp --abi cp314 --abi abi3 --abi none \
       --platform "manylinux_2_28_$cpu" --platform "manylinux_2_27_$cpu" --platform "manylinux_2_26_$cpu" \
       --platform "manylinux_2_17_$cpu" --platform "manylinux2014_$cpu" \
-      -r requirements.txt \
+      --require-hashes -r requirements.txt \
     && python -m compileall -q --invalidation-mode unchecked-hash /packages \
     && mkdir /models
 

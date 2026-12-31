@@ -81,6 +81,6 @@ curl -F "blob=@tests/record.wav" http://localhost:5000/voicetest
 테스트는 Python 3.14에서 실행합니다. `AI_TEST_MODEL_DIR`에 폴더를 지정하면 원본 가중치를 받아 결과까지 비교합니다.
 
 ```bash
-pip install -r requirements-dev.txt
+pip install --require-hashes -r requirements.txt -r requirements-dev.txt
 AI_TEST_MODEL_DIR=/tmp python -m pytest
 ```
