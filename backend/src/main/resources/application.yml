@@ -14,9 +14,9 @@ spring:
       matching-strategy: ant_path_matcher
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://j8d201.p.ssafy.io:3305/spellit?useSSL=false&autoReconnect=true&useUnicode=true&characterEncoding=utf-8&serverTimezone=UTC
-    username: root
-    password: ssafy
+    url: ${DB_URL:jdbc:mysql://localhost:3306/spellit?useSSL=false&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=utf-8&serverTimezone=UTC}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
     database: mysql
 #    database-platform: org.hibernate.spatial.dialect.mysql.MySQL56InnoDBSpatialDialect
@@ -31,6 +31,7 @@ spring:
   sql:
     init:
       mode: always
+      encoding: UTF-8
   servlet:
     multipart:
       location: /static/resources
@@ -42,15 +43,9 @@ logging:
     root: info
     org.hibernate.type: error
 
+# base64 인코딩 값, 디코딩 시 64바이트 이상 (HS512). 생성 예: openssl rand -base64 64 | tr -d '\n'
 secret:
-  key: c3ByaW5nLWJvb3Qtc2VjdXJpdHktand0LXR1dG9yaWFsLWppd29vbi1zcHJpbmctYm9vdC1zZWN1cml0eS1qd3QtdHV0b3JpYWwK
-jwt:
-  token:
-    secret-key: [secret-key]
-  access-token:
-    expire-length: 1800000
-  refresh-token:
-    expire-length: 1209600000
+  key: ${JWT_SECRET}
 
 # 환경변수
 OPENVIDU_URL: https://j8d201.p.ssafy.io:8443/
