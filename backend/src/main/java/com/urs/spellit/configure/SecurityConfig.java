@@ -56,7 +56,7 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/auth/withdrawal", "/auth/logout").authenticated() // 본인만 가능
                 // 로그인, 회원가입 API 는 토큰이 없는 상태에서 요청이 들어오기 때문에 permitAll 설정
-                .requestMatchers("/auth/**", "/socket", "/swagger-ui/**", "/member/**", "/ov/sessions", "/ov/sessions/**").permitAll()
+                .requestMatchers("/auth/**", "/socket", "/swagger-ui/**", "/member/**").permitAll()
                 .anyRequest().authenticated())   // 나머지 API 는 전부 인증 필요
 
             // 토큰의 인증 정보를 SecurityContext 에 저장하는 필터
