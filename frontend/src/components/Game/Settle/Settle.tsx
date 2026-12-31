@@ -227,7 +227,7 @@ function Settle() {
             d = p2Hp;
           }
           totalp2d += d;
-          dispatch(playerActions.p2HpDecrese(totalp2d));
+          dispatch(playerActions.p2HpDecrese(d));
         } else {
           if (p1Deffense) {
             d = d * 0.8;
@@ -236,7 +236,7 @@ function Settle() {
             d = p1Hp;
           }
           totalp1d += d;
-          dispatch(playerActions.p1HpDecrese(totalp1d));
+          dispatch(playerActions.p1HpDecrese(d));
         }
       }
       setTimeout(() => {
