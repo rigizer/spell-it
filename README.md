@@ -56,8 +56,8 @@
 | 프론트엔드 | React 18, TypeScript, Redux Toolkit, three.js (React Three Fiber, three.quarks), Web Speech API |
 | 백엔드 | Java 11, Spring Boot 2.7, Spring Security + JWT, Spring Data JPA, WebSocket |
 | 데이터베이스 | MariaDB |
-| 음성 감정 분석 | Python, Flask, PyTorch (DenseNet121) |
-| 인프라 | Docker Compose, nginx, GitHub Actions, GHCR, Raspberry Pi (arm64) |
+| 음성 감정 분석 | Python 3.14, Flask, ONNX Runtime (DenseNet121) |
+| 인프라 | Docker Compose, nginx, GitHub Actions, GHCR, Raspberry Pi (이미지는 arm64, amd64 지원) |
 
 ## 구조
 
@@ -68,6 +68,7 @@ flowchart LR
         P -->|:18080| F[frontend<br/>nginx + React]
         F -->|/api, /api/socket| B[backend<br/>Spring Boot]
         B --> D[(MariaDB)]
+        F -->|/ai/voicetest| A[ai<br/>감정 분석]
     end
 ```
 
@@ -75,11 +76,32 @@ flowchart LR
 .
 ├── frontend/   React 클라이언트
 ├── backend/    Spring Boot API, 게임 소켓 서버
-├── ai/         음성 감정 분석 서버와 학습 노트북
+├── ai/         음성 감정 분석 서버, 학습 노트북과 결과
 ├── deploy/     운영용 Docker Compose, 배포 스크립트
 ├── docs/       README 이미지
 └── exec/       2023년 프로젝트 산출물 (당시 배포 문서, 시연 시나리오)
 ```
+
+## AI 모델
+
+콤보 턴에 5초 동안 외친 목소리에서 **분노**가 감지되면 추가 데미지를 주기 위한 음성 감정 분석 모델입니다.
+
+| 항목 | 내용 |
+|---|---|
+| 구조 | DenseNet121, `angry` / `neutral` / `sad` / `happy` 4종 분류 |
+| 입력 | 녹음(WAV)을 멜 스펙트로그램 그림으로 바꾼 224×224 이미지 |
+| 출력 | 판정한 감정과 분노 확률(0~1) |
+| 학습 데이터 | AI Hub 한국어 감정 음성 약 2,200개 (모델 저장소 설명 기준) |
+| 출처 | [cloor/Speech-Emotion-Recognition-ROS](https://github.com/cloor/Speech-Emotion-Recognition-ROS) |
+| 라이선스 | **명시되어 있지 않음.** 계속 사용하려면 작성자의 허락을 받는 것을 권장 |
+
+- 라이선스가 없어 가중치 파일은 이 저장소와 Docker 이미지에 넣지 않습니다. 감정 분석 서버가 처음 시작할 때 원본 저장소에서 약 28MB를 한 번 받아 SHA-256을 확인하고 볼륨에 보관합니다.
+- 가중치를 받지 못하거나 서버가 꺼져 있으면 추가 데미지 없이 게임이 진행됩니다.
+- **정확도는 높지 않습니다.** 제작 당시 별도 녹음 88개에서 40%, 영어 연기 음성(CREMA-D) 400개에서 29%였습니다(무작위 25%). 재미 요소로만 사용합니다.
+- 모델이 음량을 구분하지 못하므로, 일정 크기 이상의 소리가 0.5초 넘게 있을 때만 분석합니다.
+- 녹음은 메모리에서만 처리하고 저장하지 않습니다.
+
+자세한 내용은 [ai/README.md](ai/README.md)에 있습니다.
 
 ## 로컬 실행
 
@@ -104,7 +126,12 @@ cd ..
 ```
 
 ```bash
-# 3. 실행 (http://localhost:18080)
+# 3. 감정 분석 이미지 (선택, 없으면 추가 데미지 없이 진행)
+docker build -t ghcr.io/rigizer/spell-it-ai:local ai
+```
+
+```bash
+# 4. 실행 (http://localhost:18080)
 bash deploy/deploy.sh local
 ```
 
@@ -131,8 +158,10 @@ bash deploy/deploy.sh local
 
 ## 배포
 
-`main`에 머지하면 GitHub Actions가 테스트 → arm64 이미지 빌드 → GHCR 푸시 → SSH 배포를 수행합니다.
+`main`에 머지하면 GitHub Actions가 테스트 → amd64/arm64 공용 이미지 빌드 → GHCR 푸시 → SSH 배포를 수행합니다.
 서버의 `~/Desktop/docker/spell-it`에 배포되며, 헬스체크에 실패하면 이전 버전으로 되돌립니다.
+서버는 64비트 arm64와 amd64를 모두 지원하며, Docker가 CPU에 맞는 이미지를 받습니다.
+감정 분석 서버는 게임이 정상으로 뜬 뒤에 따로 갱신하고, 실패해도 배포는 성공으로 처리합니다.
 
 **Actions secrets**
 
@@ -150,7 +179,7 @@ DB 비밀번호와 JWT 키는 첫 배포 때 서버의 `.env`에 자동 생성�
 ## 알려진 제약
 
 - 음성 인식은 Web Speech API를 지원하는 Chrome 사용을 권장합니다.
-- 감정 분석 모델의 가중치 파일이 저장소에 없어 운영 환경에서는 콤보 추가 데미지가 꺼져 있습니다.
+- 음성 감정 분석은 정확도가 낮아 화난 목소리가 아니어도 추가 데미지가 나오거나, 화를 내도 나오지 않을 수 있습니다.
 - 음성 채팅(OpenVidu 2.x)은 arm64를 지원하지 않아 라즈베리파이에서는 꺼져 있습니다.
 - 게임 중 상대가 접속을 끊으면 남은 플레이어에게 알림이 가지 않습니다.
 
