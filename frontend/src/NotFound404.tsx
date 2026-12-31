@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import { RootState } from '@/store';
 
+import '@/components/Modules/Lobby.css'
 import './NotFound404.css'
 import { assetImage } from '@/utils/assets';
 
 const NotFound404 = () => {
-
-  const navigate = useNavigate();
 
   const [chrarcter, setCharacter] = useState('CB')
   const [num, setNum] = useState(Math.random())
@@ -29,18 +28,6 @@ const NotFound404 = () => {
 
   const isLogged = useSelector((state: RootState) => (state.auth.isAuthenticated))
 
-  const onHome = () => {
-    if (isLogged) {
-      navigate('/home')
-    } else {
-      navigate('/')
-    }
-  }
-
-  const onSignup = () => {
-    navigate('/signup')
-  }
-
   return (
     <div className='not-found-bg'>
       <div className='not-found-bubble'>
@@ -59,12 +46,12 @@ const NotFound404 = () => {
         <br />
         <br />
         <br />
-        <span className='not-found-bubble-small' onClick={onHome}>홈 </span> |
-        <span className='not-found-bubble-small' onClick={onHome}> 로그인</span> |
-        <span className='not-found-bubble-small' onClick={onSignup}> 회원가입</span>
+        <Link className='not-found-bubble-small' to={isLogged ? '/home' : '/'}>홈 </Link> |
+        <Link className='not-found-bubble-small' to={isLogged ? '/home' : '/'}> 로그인</Link> |
+        <Link className='not-found-bubble-small' to='/signup'> 회원가입</Link>
       </div>
       <div className='not-found-character'>
-        <img src={assetImage(`character/${chrarcter}_lose.png`)} alt="bubble"/>
+        <img src={assetImage(`character/${chrarcter}_lose.png`)} alt=""/>
       </div>
     </div>
   )
