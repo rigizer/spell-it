@@ -41,6 +41,8 @@ services:
       DB_USERNAME: spellit
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?.env 에 JWT_SECRET 이 필요합니다}
+      # 같은 서버의 다른 서비스를 위해 힙 상한을 고정
+      JAVA_TOOL_OPTIONS: -Xmx384m
       OPENVIDU_URL: ${OPENVIDU_URL:-}
       OPENVIDU_SECRET: ${OPENVIDU_SECRET:-}
     logging: *logging
