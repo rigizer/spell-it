@@ -36,6 +36,7 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 	/** 같은 회원이 다른 곳에서 접속함 */
 	static final CloseStatus REPLACED = new CloseStatus(4409, "replaced");
 	static final int MAX_MESSAGE_SIZE = 16 * 1024;
+	static final int MAX_VOICE_SIGNAL_SIZE = 8 * 1024;
 
 	private final Logger logger = LoggerFactory.getLogger(SocketRoomHandler.class);
 	private final MemberService memberService;
@@ -157,6 +158,9 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 			case "leaveMatch":
 				roomManager.leave(memberId, roomId);
 				break;
+			case "voiceSignal": // 음성 채팅 연결 정보. 네트워크 주소가 들어 있으므로 로그에 남기지 않는다
+				relayVoiceSignal(connection, roomId, data);
+				break;
 			case "loading", "readyTurn", "attackTurn", "spell", "combo", "comboEnd", "spellEnd",
 				 "defenseTurn", "settleTurn", "gameOver":
 				// 토큰이 만료되어도 하던 게임은 끝까지 한다
@@ -173,6 +177,16 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 			default:
 				reject(connection, "알 수 없는 이벤트입니다.");
 		}
+	}
+
+	private void relayVoiceSignal(SocketConnection connection, long roomId, JsonNode data) {
+		if (!connection.allowVoiceSignal() || data.isMissingNode()) return;
+		TextMessage message = SocketMessages.of("voiceSignal", data);
+		if (message.getPayload().length() > MAX_VOICE_SIGNAL_SIZE) {
+			reject(connection, "음성 연결 정보가 너무 깁니다.");
+			return;
+		}
+		roomManager.relayVoiceSignal(connection, roomId, message);
 	}
 
 	private void handleLobbyEvent(SocketConnection connection, String event, long roomId, long otherId, JsonNode data) {

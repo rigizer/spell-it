@@ -107,6 +107,18 @@ public class RoomManager {
 		invite.inviter().getConnection().send(SocketMessages.of("matchRefuse", Map.of()));
 	}
 
+	public synchronized boolean isInRoom(long memberId) {
+		return rooms.containsKey(memberId);
+	}
+
+	/** 음성 채팅 연결 정보를 같은 방의 상대에게만 전달한다. 방이 없으면 버린다 */
+	public synchronized void relayVoiceSignal(SocketConnection connection, long roomId, TextMessage message) {
+		if (!connections.isCurrent(connection)) return;
+		RoomInfo room = rooms.get(connection.getMemberId());
+		if (room == null || room.getRoomId() != roomId) return;
+		room.getOther(room.getPlayer(connection.getMemberId())).getConnection().send(message);
+	}
+
 	/** @return 게임이 끝났으면 그 방, 아니면 null */
 	public synchronized RoomInfo handleGameEvent(SocketConnection connection, String event, long roomId, JsonNode data) {
 		if (!connections.isCurrent(connection)) return null;

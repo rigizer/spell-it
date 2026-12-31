@@ -27,6 +27,9 @@ public class SocketConnection {
 	private volatile String nickname;
 	private volatile Instant tokenExpiresAt;
 
+	// 연결 한 번에 후보 주소 등 수십 개가 한꺼번에 오간다
+	private final RateLimiter voiceSignalLimiter = new RateLimiter(100, 10, System::nanoTime);
+
 	private final Queue<WebSocketMessage<?>> pending = new ArrayDeque<>();
 	private CloseStatus closeStatus;
 	private boolean sending;
@@ -55,6 +58,10 @@ public class SocketConnection {
 
 	public boolean isTokenExpired() {
 		return !Instant.now().isBefore(tokenExpiresAt);
+	}
+
+	boolean allowVoiceSignal() {
+		return voiceSignalLimiter.tryAcquire();
 	}
 
 	long getConnectedAt() {
