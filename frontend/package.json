@@ -22,7 +22,8 @@
     "start": "vite",
     "build": "tsc --noEmit && vite build",
     "postbuild": "node scripts/gzip-build.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts"
   },
   "devDependencies": {
     "@types/dom-speech-recognition": "^0.0.12",

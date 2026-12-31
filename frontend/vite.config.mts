@@ -11,7 +11,10 @@ export default defineConfig({
   envPrefix: 'REACT_APP_',
   server: {
     port: 3000,
-    proxy: { '/api': { target: 'http://localhost:8080', ws: true } },
+    proxy: {
+      '/api': { target: 'http://localhost:8080', ws: true },
+      '/ai': { target: 'http://localhost:5000', rewrite: (path) => path.replace(/^\/ai/, '') },
+    },
   },
   build: {
     // nginx 가 /static/ 을 장기 캐시하고, CI 는 build/ 를 이미지에 담는다

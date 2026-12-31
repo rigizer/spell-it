@@ -1,19 +1,32 @@
 import { useEffect, useState, useContext, useRef } from 'react'
-import { IMediaRecorder, MediaRecorder, register } from 'extendable-media-recorder';
-import { connect } from 'extendable-media-recorder-wav-encoder';
 import { useDispatch, useSelector } from "react-redux";
 
 import { RootState } from '@/store'
-import { AttackType, CardType } from '@/utils/Types'
+import { AttackType } from '@/utils/Types'
 import { WebSocketContext } from '@/store/websocket'
 import { VOICE_API_URL } from '@/utils/config'
+import { comboFromEmotion } from '@/utils/damage'
+import { createTimers } from '@/utils/timers'
+import { startWavRecording, type WavRecording } from '@/utils/wavRecorder'
 
 import './Spell.css'
 import Timer from "@/components/Game/Items/Timer";
 import ProfileHp from "../Items/ProfileHp";
 import { settleActions } from '@/store/settle';
-import game, { gameActions } from '@/store/game';
+import { gameActions } from '@/store/game';
 import { assetImage } from '@/utils/assets';
+
+const COMBO_SECONDS = 5;
+const ANALYSIS_TIMEOUT = 10000;
+
+// 외침을 분석해 콤보 값(0~1)을 돌려준다
+const analyzeVoice = async (wav: Blob, signal: AbortSignal) => {
+  const body = new FormData();
+  body.append('blob', wav, 'audio.wav');
+  const res = await fetch(`${VOICE_API_URL}/voicetest`, { method: 'POST', body, signal });
+  if (!res.ok) throw new Error(`voicetest ${res.status}`);
+  return comboFromEmotion(await res.json());
+};
 
 const MyCombo = ({attack}: {attack: AttackType}) => {
     const dispatch = useDispatch();
@@ -21,28 +34,13 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
 
     const roomId = useSelector((state: RootState) => state.room.roomId)
     const memberId = useSelector((state: RootState) => state.user.id)
-    const attacks = useSelector((state: RootState) => (state.game.attacks));
-    const p1Combo = useSelector((state: RootState) => (state.settle.p1Combo))
-    const idx = useSelector((state: RootState) => (state.game.idx));
 
-    // let isRecording = false;
-    const [isRecording, setIsRecording] = useState<Boolean>(false);
-    const savedIsRecording = useRef<Boolean>(false);
-    const [mediaRecorder, setMediaRecorder] = useState<IMediaRecorder>(MediaRecorder.prototype);
-    const savedMediaRecorder = useRef<IMediaRecorder>(MediaRecorder.prototype);
-    const [chunks, setChunks] = useState<Array<Blob>>([]);
-    const [audioUrl, setAudioUrl] = useState<string>('');
-    
-    console.log('MYCOMBO', isRecording)
-
-    // 콤보 턴 종료: 보너스(value)는 분석에 성공했을 때만 전달되고, 턴은 한 번만 넘어간다
+    // 콤보 턴 종료: 분석에 실패하면 보너스 없이, 턴은 한 번만 넘어간다
     const finished = useRef<boolean>(false);
-    const finishCombo = (value?: number) => {
+    const finishCombo = (combo: number) => {
       if (finished.current) return;
       finished.current = true;
-      if (value !== undefined) {
-        dispatch(settleActions.setP1Combo(value))
-      }
+      dispatch(settleActions.setP1Combo(combo));
       send({
         event: 'comboEnd',
         roomId: roomId,
@@ -52,131 +50,6 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
       dispatch(gameActions.endCombo());
       dispatch(gameActions.setIdx());
     }
-
-    async function recording(val: boolean) {
-      console.log("recording 호출");
-      console.log(isRecording);
-      // 엘리먼트 취득
-      // const $audioEl = document.querySelector("audio");
-      // const $btn = document.querySelector("button");
-
-      // 녹음중 상태 변수
-      // await register(await connect());
-
-      // MediaRecorder 변수 생성
-
-      // 녹음 데이터 저장 배열
-      const audioArray: Blob[] = [];
-      
-      // if (!savedIsRecording.current) {
-      if (!val) {
-          console.log("if 안");
-
-          // 마이크 mediaStream 생성: Promise를 반환하므로 async/await 사용
-          const mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          // 권한 허용이 늦어 이미 턴이 끝났으면 녹음하지 않는다
-          if (finished.current) {
-            mediaStream.getTracks().forEach((track) => track.stop());
-            return;
-          }
-          const mediaRecorder = new MediaRecorder(mediaStream);
-          
-          console.log("mediaStream: " , mediaStream);
-
-          // MediaRecorder 생성
-          const option = {
-              audioBitsPerSecond: 44100,
-              mimeType: "audio/wav",
-          }
-          // let tmpMediaRecorder = new MediaRecorder(mediaStream, option);
-          setMediaRecorder(mediaRecorder);
-          savedMediaRecorder.current = mediaRecorder
-
-          // 이벤트핸들러: 녹음 데이터 취득 처리
-          savedMediaRecorder.current.ondataavailable = (event)=>{
-          // mediaRecorder.ondataavailable = (event)=>{
-              audioArray.push(event.data); // 오디오 데이터가 취득될 때마다 배열에 담아둔다.
-              console.log(event.data);
-              console.log(audioArray);
-              setChunks(audioArray);
-          }
-
-          // 이벤트핸들러: 녹음 종료 처리 & 재생하기
-          savedMediaRecorder.current.onstop = (event)=>{
-          // mediaRecorder.onstop = (event)=>{
-              setChunks(audioArray);
-              // 녹음이 종료되면, 배열에 담긴 오디오 데이터(Blob)들을 합친다: 코덱도 설정해준다.
-              const blob = new Blob(audioArray, { type : 'audio/wav' });
-              mediaStream.getTracks().forEach((track) => track.stop());
-              sendAudio(blob)
-              // audioUrl = URL.createObjectURL(blob);
-              setAudioUrl(URL.createObjectURL(blob));
-              audioArray.splice(0); // 기존 오디오 데이터들은 모두 비워 초기화한다.
-              setChunks(audioArray);
-              // Blob 데이터에 접근할 수 있는 주소를 생성한다.
-
-              // audio엘리먼트로 재생한다.
-              // $audioEl.src = blobURL;
-              //$audioEl.play();
-
-          }
-
-          // 녹음 시작
-          mediaRecorder.start();
-          setIsRecording(true);
-          savedIsRecording.current = true;
-
-
-      }else{
-          // 녹음 종료
-          console.log(mediaRecorder);
-          // mediaRecorder?.stop();
-          savedMediaRecorder.current!.stop()
-          setIsRecording(false);
-          savedIsRecording.current = false;
-
-      }
-    };
-
-    const sendAudio = (blob :Blob) => {
-        if(blob == null) return;
-
-        let filename = "audio.wav";
-
-        const file = new File([blob], filename, { lastModified: new Date().getTime(), type: "audio/wav" });
-        console.log(file)
-        let fd = new FormData();
-        fd.append("blob", file, "audio.wav");
-        
-        
-
-        // 응답이 없으면 10초 후 포기
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 10000);
-
-        fetch(`${VOICE_API_URL}/voicetest`, {
-            method: "POST",
-            headers : {},
-            body : fd,
-            signal: controller.signal,
-        }).then(res => {
-            if (!res.ok) throw new Error(`voicetest ${res.status}`);
-            return res.json();
-        }).then(result => {
-            /* angry, happy, sad, neutral */
-            console.log('***************음성분석 결과 왔따*************')
-            console.log(result.emotion);
-            console.log(result.value);
-            // alert(result.emotion)
-            finishCombo(result.emotion === 'angry' ? result.value : undefined);
-        }).catch(err => {
-            console.log('음성분석 실패, 콤보 보너스 없이 진행', err);
-            finishCombo();
-        }).finally(() => clearTimeout(timeout))
-    }
-
-
-
 
     // 화면 띄우는 용
     const p1Character = useSelector((state: RootState) => state.player.p1!.gameCharacterEntity.englishName);
@@ -199,45 +72,55 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
 
 
     // 타이머
-    const [sec, setSec] = useState<number>(5);
-    
+    const [sec, setSec] = useState<number>(COMBO_SECONDS);
 
-    const handleClick = () => {
+    useEffect(() => {
+      const timers = createTimers();
+      const controller = new AbortController();
+      let recording: WavRecording | null = null;
+      let isOver = false;
+
       // 음성 분석 서버가 없으면 녹음하지 않는다
       if (VOICE_API_URL) {
-        recording(false).catch(err => console.log('녹음 시작 실패', err))
+        startWavRecording()
+          .then((started) => {
+            // 권한 허용이 늦어 이미 시간이 끝났으면 녹음하지 않는다
+            if (isOver) started.cancel();
+            else recording = started;
+          })
+          .catch((err) => console.log('녹음 시작 실패', err));
       }
 
-      const interval = setInterval(() => {
-        setSec(sec => sec-1);
-        // sec.current -= 1;
-        console.log('============')
-        console.log('sec : ', sec)
-        setIsRecording(true);
-        console.log(isRecording)
-        console.log('============')
-      }, 1000)
-
-      setTimeout(() => {
-        clearInterval(interval);
-        console.log('setTimeout ', isRecording)
-        if (savedIsRecording.current) {
-          recording(true).catch(err => {
-            console.log('녹음 종료 실패', err)
-            finishCombo()
-          })
-        } else {
-          finishCombo()
+      const countdown = timers.every(() => setSec((sec) => sec - 1), 1000);
+      timers.after(() => {
+        clearInterval(countdown);
+        isOver = true;
+        if (!recording) {
+          finishCombo(0);
+          return;
         }
-        // setIsRecording(false);
-      }, 5000)
-      // return () => {}
-    }
-    useEffect(()=> {
-      handleClick()
-      // return () => {}
-    },[])
-    
+        // 응답이 늦거나 녹음이 끝나지 않아도 턴은 넘어간다
+        timers.after(() => {
+          controller.abort();
+          finishCombo(0);
+        }, ANALYSIS_TIMEOUT);
+        recording.stop()
+          .then((wav) => analyzeVoice(wav, controller.signal))
+          .catch((err) => {
+            console.log('음성분석 실패, 콤보 보너스 없이 진행', err);
+            return 0;
+          })
+          .then(finishCombo);
+      }, COMBO_SECONDS * 1000);
+
+      return () => {
+        isOver = true;
+        finished.current = true;
+        timers.clear();
+        controller.abort();
+        recording?.cancel();
+      };
+    }, []);
 
     return (
       <div className="attack-bg">
@@ -295,6 +178,9 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
                   <div className="prior">
                     <div>추가타!!</div>
                     <div>분노의 외침을 들려주세요</div>
+                    {VOICE_API_URL && (
+                      <div className="voiceNotice">목소리는 서버에서 분석만 하고 저장하지 않아요</div>
+                    )}
                   </div>
                 </div>
               </div>
