@@ -77,8 +77,9 @@ public final class MemberRules {
         return text.codePointCount(0, text.length());
     }
 
+    // 한글 채움 문자와 빈 점자는 유니코드 분류로는 글자나 기호지만 화면에는 보이지 않는다
     private static boolean isVisible(int c) {
-        return !Character.isWhitespace(c) && !Character.isSpaceChar(c) && Character.getType(c) != Character.FORMAT;
+        return "\u115F\u1160\u3164\uFFA0\u2800".indexOf(c) < 0 && !Character.isWhitespace(c) && !Character.isSpaceChar(c) && Character.getType(c) != Character.FORMAT;
     }
 
     /** 짝이 없는 서로게이트가 있으면 저장하거나 보낼 수 없다 */

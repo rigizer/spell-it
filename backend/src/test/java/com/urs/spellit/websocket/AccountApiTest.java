@@ -187,7 +187,8 @@ class AccountApiTest extends SocketTestSupport {
 				List.of("p1@test", "", "a6"), Arrays.asList("p2@test", null, "a7"),
 				List.of("p3@test", "a".repeat(73), "a8"), List.of("p4@test", "가".repeat(25), "a9"),
 				List.of("n1@test", "pw", ""), List.of("n2@test", "pw", "  "), Arrays.asList("n3@test", "pw", null),
-				List.of("n4@test", "pw", "가".repeat(11)), List.of("n5@test", "pw", "a\nb"));
+				List.of("n4@test", "pw", "가".repeat(11)), List.of("n5@test", "pw", "a\nb"),
+				List.of("n6@test", "pw", "\u3164\u3164"), List.of("n7@test", "pw", "\u200b\u2800"));
 	}
 
 	@ParameterizedTest
