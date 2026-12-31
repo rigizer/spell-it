@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react'
 import { IMediaRecorder, MediaRecorder, register } from 'extendable-media-recorder';
 import { connect } from 'extendable-media-recorder-wav-encoder';
+import { VOICE_API_URL } from '@/utils/config';
 
 type Props = {
     blob: Blob,
@@ -83,7 +84,7 @@ const VoiceRec = () => {
     }
 
     const sendAudio = (blob :Blob) => {
-        if(blob == null) return;
+        if(blob == null || !VOICE_API_URL) return;
 
         // let filename = "soundfile.wav";
         let filename = "audio.wav";
@@ -98,8 +99,7 @@ const VoiceRec = () => {
         
         
 
-        fetch("https://j8d201.p.ssafy.io:5001/voicetest", {
-            // fetch("http://localhost:5000/voicetest", {
+        fetch(`${VOICE_API_URL}/voicetest`, {
             method: "POST",
             headers : {},
             body : fd

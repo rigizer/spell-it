@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 import { RootState } from '@/store'
 import { AttackType, CardType } from '@/utils/Types'
+import { VOICE_API_URL } from '@/utils/config'
 
 import './Spell.css'
 import Timer from "@/components/Game/Items/Timer";
@@ -95,7 +96,7 @@ const OtherCombo = ({ attack }: { attack: AttackType }) => {
   };
 
   const sendAudio = (blob: Blob) => {
-    if (blob == null) return;
+    if (blob == null || !VOICE_API_URL) return;
 
     let filename = "audio.wav";
 
@@ -106,7 +107,7 @@ const OtherCombo = ({ attack }: { attack: AttackType }) => {
         
         
 
-    fetch("https://j8d201.p.ssafy.io:5001/voicetest", {
+    fetch(`${VOICE_API_URL}/voicetest`, {
       method: "POST",
       headers: {},
       body: fd

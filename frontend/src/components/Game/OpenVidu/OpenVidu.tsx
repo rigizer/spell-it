@@ -6,14 +6,13 @@ import OvVideo from '@/components/Game/OpenVidu/OvVideo'
 import { ExceptionEvent, OpenVidu, Publisher, Session, StreamEvent, StreamManager, Subscriber } from 'openvidu-browser';
 import axios from "axios";
 import { WebSocketContext } from '@/store/websocket'
+import { API_BASE_URL } from '@/utils/config'
 import room from "@/store/room";
 
 
 const OpenViduVideo = () => {
     
-    // const openviduUrl = `http://localhost:8080/api/sessions`
-    const APPLICATION_SERVER_URL = `https://j8d201.p.ssafy.io/api/`;
-    // const APPLICATION_SERVER_URL = `http://localhost:8080/api/`;
+    const APPLICATION_SERVER_URL = API_BASE_URL;
     // let test = 0;
     // type openviduType = {
     //     mySessionId: string,

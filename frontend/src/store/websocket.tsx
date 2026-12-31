@@ -10,6 +10,7 @@ import attack, { attackActions } from './attack';
 import { roomActions } from "@/store/room";
 import { friendsActions } from './friends';
 import { UserEntityType } from '@/utils/Types';
+import { WEBSOCKET_URL } from '@/utils/config';
 import game, { gameActions } from './game';
 import { settleActions } from './settle';
 import { diffProps } from '@react-three/fiber/dist/declarations/src/core/utils';
@@ -19,8 +20,7 @@ export { WebSocketContext };
 
   
 export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) => {
-  // const webSocketUrl = `ws://localhost:8080/api/socket`
-  const webSocketUrl = `wss://j8d201.p.ssafy.io/api/socket`
+  const webSocketUrl = WEBSOCKET_URL
   
   let ws = useRef<WebSocket | null>(null).current;
   let send = ws?.send;
