@@ -7,6 +7,7 @@ import { resetMatch } from '@/store/match';
 import { WebSocketContext } from '@/store/websocket';
 
 import Ready from './Ready'
+import Voice from './Voice'
 import Attack from './Attack';
 import Defense from './Defense';
 // import Settle from './Settle';
@@ -33,6 +34,7 @@ const Game = () => {
     };
   }, []);
 
+  const isPlaying = useSelector((state: RootState) => state.matching.connected)
   const game = useSelector((state: RootState) => state.game.game)
   const readyTurn = useSelector((state: RootState) => state.game.readyTurn)
   const attackTurn = useSelector((state: RootState) => state.game.attackTurn)
@@ -51,6 +53,7 @@ const Game = () => {
   console.log('resultTurn: ', resultTurn)
   return (
     <div>
+      {isPlaying && <Voice />}
       {readyTurn && <Ready />}
       {attackTurn && <Attack />}
       {defenseTurn && <Defense />}
