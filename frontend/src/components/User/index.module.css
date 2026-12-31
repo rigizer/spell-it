@@ -99,7 +99,7 @@
 }
 
 .bg {
-  background-image: url('../../assets/ui/user-bg.png');
+  background-image: url('../../assets/ui/user-bg.webp');
   height: 100vh;
   width: 100vw;
   display: flex;
