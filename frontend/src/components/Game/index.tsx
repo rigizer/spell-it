@@ -12,9 +12,6 @@ import Defense from './Defense';
 // import Settle from './Settle';
 import Settle from './Settle/Settle';
 import Result from '@/components/Game/Result/Result';
-import OpenViduVideo from '@/components/Game/OpenVidu/OpenVidu'
-
-import { OPENVIDU_ENABLED } from '@/utils/config'
 
 import './index.css'
 
@@ -54,7 +51,6 @@ const Game = () => {
   console.log('resultTurn: ', resultTurn)
   return (
     <div>
-      {OPENVIDU_ENABLED && <OpenViduVideo />}
       {readyTurn && <Ready />}
       {attackTurn && <Attack />}
       {defenseTurn && <Defense />}
