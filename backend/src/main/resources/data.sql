@@ -17,15 +17,14 @@ VALUES
     (12,"light2", "광휘의 섬광", "빛의 권능을 내 손에, 태양과 달, 별들의 힘을 모아, 적들에게 심판을 내려라", 7, 180, 4),
     (13,"dark1", "무광의 심연", "어둠보다 어두운 자여, 심연 깊은 곳에서 우리를 올려다보는 자여, 한 점 빛조차 허락하지 않는 어둠을 내보여 그 공포로 영혼까지 떨게 하라", 12, 300, 5),
     (14,"dark2", "탐닉의 심연", "끌어당겨라 ,집어삼켜라, 빛을 질투하는 어둠이여, 게걸스럽게 탐하여 모든것을 빼앗아라", 9, 230, 5)
-    AS new_record
 ON DUPLICATE KEY
 UPDATE
-    code=new_record.code,
-    title=new_record.title,
-    spell=new_record.spell,
-    cost=new_record.cost,
-    damage=new_record.damage,
-    attribute=new_record.attribute;
+    code=VALUES(code),
+    title=VALUES(title),
+    spell=VALUES(spell),
+    cost=VALUES(cost),
+    damage=VALUES(damage),
+    attribute=VALUES(attribute);
 
 INSERT INTO game_character
 (character_id,character_name, english_name, stand, hurt, attack, winner, combo,attribute1,attribute2)
@@ -33,18 +32,17 @@ VALUES
     (1,"곽춘배", "CB", "", "", "", "", "",3,2),
     (2,"키리카", "AK", "", "", "", "", "",1,0),
     (3,"루나", "LUNA", "", "", "", "", "",5,4)
-    AS new_record
 ON DUPLICATE KEY
 UPDATE
-    character_name=new_record.character_name,
-    english_name=new_record.english_name,
-    stand=new_record.stand,
-    hurt=new_record.hurt,
-    attack=new_record.attack,
-    winner=new_record.winner,
-    combo=new_record.combo,
-    attribute1=new_record.attribute1,
-    attribute2=new_record.attribute2;
+    character_name=VALUES(character_name),
+    english_name=VALUES(english_name),
+    stand=VALUES(stand),
+    hurt=VALUES(hurt),
+    attack=VALUES(attack),
+    winner=VALUES(winner),
+    combo=VALUES(combo),
+    attribute1=VALUES(attribute1),
+    attribute2=VALUES(attribute2);
 
 -- INSERT INTO `member`
 -- (member_id,mod_dt,reg_dt,authority,email,exp,is_deleted,is_online,level,nickname,password,play_count,profile_msg,win_count,character_id,draw_count,lose_count,start_spell)
