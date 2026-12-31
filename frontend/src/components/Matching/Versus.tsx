@@ -11,6 +11,7 @@ import MatchFrame_blue from '../../assets/ui/match-frame-blue.png'
 import MatchFrame_red from '../../assets/ui/match-frame-red.png'
 import VS from '../../assets/ui/VS.png'
 import { assetImage } from '@/utils/assets';
+import { createTimers } from '@/utils/timers';
 
 const Versus = () => {
 
@@ -21,12 +22,13 @@ const Versus = () => {
   }
   
   useEffect(()=>{
-    setTimeout(()=>{
+    const timers = createTimers();
+    timers.after(()=>{
       versus()
     }, 1000)
+    timers.after(coinHandler, 3000)
+    return timers.clear;
   },[])
-
-  window.setTimeout(coinHandler, 3000)
 
   const p1 = useSelector((state: RootState) => state.player.p1);
   const p2 = useSelector((state: RootState) => state.player.p2);

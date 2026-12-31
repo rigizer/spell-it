@@ -5,6 +5,7 @@ import { RootState } from "./store";
 import { MusicProvider } from "./store/music";
 
 import Notice from "./components/Modules/Notice";
+import LeaveGuard from "./components/Modules/LeaveGuard";
 import Home from "./components/Home";
 import Game from "./components/Game";
 import Matching from "./components/Matching";
@@ -54,6 +55,7 @@ function App() {
           {/* <Route path="combo" element={<Combo />} /> */}
           <Route path="*" element={<NotFound404 />} />
         </Routes>
+        <LeaveGuard />
         <Notice />
         </BrowserRouter>
       </MusicProvider>

@@ -11,6 +11,7 @@ import { gameActions } from "@/store/game";
 import ProfileHp from "../Items/ProfileHp";
 import { settleActions } from "@/store/settle";
 import { assetImage } from '@/utils/assets';
+import { createTimers } from '@/utils/timers';
 
 interface Spell {
     name: string;
@@ -76,7 +77,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   const comboTurn = useSelector((state: RootState) => (state.game.comboTurn))
 
   // 주문 버튼 클릭시 음성 인식 시작
-  const handleClick = (attack: AttackType) => {
+  const handleClick = (attack: AttackType, timers: ReturnType<typeof createTimers>, isLeft: () => boolean) => {
     const isMine = attack.isMine
     const card = attack.card
     let spellLength = 0; // 띄어쓰기 제거한 주문의 길이
@@ -97,6 +98,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
     // console.log(trimText);
 
     recognition?.addEventListener("result", (e) => {
+        if (isLeft()) return;
         // console.log("말하는 중이잖아요?");
         // console.log(e)
         let transcript = e.results[0][0].transcript; // 인식된 음성 글자
@@ -159,7 +161,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
     console.log('SpeechRecognition start!')
 
     // 타이머
-    const interval = setInterval(() => {
+    const interval = timers.every(() => {
         setSec(sec => sec-1);
         // sec.current -= 1;
         console.log('============')
@@ -170,7 +172,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
 
 
     // 주문 제한 시간 흐른 후 음성인식 종료
-    setTimeout(() => {
+    timers.after(() => {
         recognition?.stop();
         clearInterval(interval);
 
@@ -182,7 +184,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
         // }
 
         console.log('SpeechRecognition end!')
-        setTimeout(() => {
+        timers.after(() => {
           let correct = 0;
           for (let i=0; i<spellLength; i++) {
             const correctEl = document.querySelector(`#spell-${i}`);
@@ -338,15 +340,23 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   };
 
   useEffect(()=>{
+    const timers = createTimers();
+    let left = false;
     setShowReady(true);
-    setTimeout(() => {
+    timers.after(() => {
       setShowReady(false);
       setShowStart(true);
-      setTimeout(() => {
+      timers.after(() => {
         setShowStart(false);
-        handleClick(attack);
+        handleClick(attack, timers, () => left);
       }, 1200)
     }, 2000)
+    // 게임이 중단되면 음성 인식과 이후 진행을 모두 멈춘다
+    return () => {
+      left = true;
+      timers.clear();
+      recognition?.stop();
+    }
   }, [attack])
 
     const defaultHP = useSelector((state: RootState) => (state.attack.defaultHp));

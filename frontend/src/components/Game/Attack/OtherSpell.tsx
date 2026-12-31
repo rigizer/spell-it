@@ -11,6 +11,7 @@ import { gameActions } from "@/store/game";
 import ProfileHp from "../Items/ProfileHp";
 import Particle from "../../Test/Particle"
 import { assetImage } from '@/utils/assets';
+import { createTimers } from '@/utils/timers';
 
 interface Spell {
     name: string;
@@ -60,7 +61,7 @@ const OtherSpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   // const isMine = attack.isMine
   
   // // 주문 버튼 클릭시 음성 인식 시작
-  const handleClick = (attack: AttackType) => {
+  const handleClick = (attack: AttackType, timers: ReturnType<typeof createTimers>) => {
     const isMine = attack.isMine
     const card = attack.card
   
@@ -82,7 +83,7 @@ const OtherSpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
     setSec(card.cost);
 
     // 타이머
-    const interval = setInterval(() => {
+    const interval = timers.every(() => {
         setSec(sec => sec-1);
         // sec.current -= 1;
         console.log('============')
@@ -92,7 +93,7 @@ const OtherSpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
       }, 1000)
 
     // 주문 제한 시간 흐른 후 음성인식 종료
-    setTimeout(() => {
+    timers.after(() => {
         clearInterval(interval);
 
         ///////////////////////////// 콤보 체크 /////////////////////////////
@@ -109,7 +110,7 @@ const OtherSpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
 
         // console.log('SpeechRecognition end!')
         // setSpanEl([]);
-        setTimeout(() => {
+        timers.after(() => {
           // dispatch(gameActions.setIdx())  // 다음 주문 영창으로 넘어가는 인터벌
           setSpanEl([]);
         }, 2000);
@@ -119,15 +120,17 @@ const OtherSpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   };
 
   useEffect(()=>{
+    const timers = createTimers();
     setShowReady(true);
-    setTimeout(() => {
+    timers.after(() => {
       setShowReady(false);
       setShowStart(true);
-      setTimeout(() => {
+      timers.after(() => {
         setShowStart(false);
-        handleClick(attack);
+        handleClick(attack, timers);
       }, 1200)
     }, 2000)
+    return timers.clear;
   }, [attack])
 
   useEffect(() => {

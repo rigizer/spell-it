@@ -295,9 +295,11 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
     } else if (type === 'otherDrop') {
       const { matching, room, player, friends } = store.getState();
       if (matching.connected ? info.roomId !== room.roomId : info.roomId !== friends.matchRequestRoomId) return;
+      // 전적은 서버가 이미 기록했다
+      const name = matching.connected ? `${player.p2?.nickname}님` : '상대방';
       closeMatch(info.reason === 'unavailable'
         ? '상대방이 대전 신청을\n취소했습니다.'
-        : `${player.p2?.nickname ?? '상대방'}님이 나가서\n대전이 종료되었습니다.\n이번 대전은 전적에 기록되지 않습니다.`);
+        : `${name}이 나가서\n${info.result === 'win' ? '대전에서 승리했습니다!' : '대전이 종료되었습니다.'}`);
     } else if (type === 'error') {
       console.warn('서버가 요청을 거부했습니다.', info.msg);
     }

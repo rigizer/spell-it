@@ -63,9 +63,8 @@ function EachFriend({ friend, isFriend, acceptFriendRequest }: Props) {
         otherId: friend.id,
       }
     })
-    setTimeout(() => {
-      navigate('/matching');
-    }, 200);
+    // 거절이 먼저 도착하지 않도록 바로 이동한다
+    navigate('/matching');
   }
 
   function toProfile() {
