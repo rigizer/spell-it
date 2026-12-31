@@ -12,6 +12,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 @RestController
 @RequestMapping("/resources")
@@ -32,7 +35,13 @@ public class CommonController {
         if(path.equals(null)) {
             return null;
         }
-        InputStream imageStream = new FileInputStream(uploadFilePath + "/" + path);
+        // 업로드 디렉터리 밖의 파일은 접근 불가
+        Path base = Paths.get(uploadFilePath).toAbsolutePath().normalize();
+        Path file = base.resolve(path).normalize();
+        if(!file.startsWith(base) || !Files.isRegularFile(file)) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+        InputStream imageStream = new FileInputStream(file.toFile());
         byte[] imageByteArray = toByteArray(imageStream);
         imageStream.close();
         return new ResponseEntity<byte[]>(imageByteArray, HttpStatus.OK);
