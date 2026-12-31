@@ -96,8 +96,9 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
 
   useEffect(() => {
     // 마이크 권한 요청이 우선시(크롬 법칙에 따라 필수)
+    // HTTPS 가 아니면 mediaDevices 가 없다
     navigator.mediaDevices
-      .getUserMedia({ audio: true })
+      ?.getUserMedia({ audio: true })
       .then((stream) => {
         // stream을 받아왔을 때
         streamRef.current = stream;

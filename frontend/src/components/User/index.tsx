@@ -138,7 +138,7 @@ const User = () => {
   const removeCard = (event: React.MouseEvent<HTMLDivElement>, index: number) => {
     if (mode) return;
     dispatch(userActions.removeCard(index));
-    navigator.vibrate(200);
+    navigator.vibrate?.(200);
   };
 
   const [mode, setMode] = useState<boolean>(false);
