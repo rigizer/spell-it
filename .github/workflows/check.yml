@@ -1,0 +1,46 @@
+name: Check deployment (one-off, read-only)
+on:
+  push:
+    branches: [chore/check-deploy]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check
+        env:
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          H: ${{ secrets.SSH_HOST }}
+          P: ${{ secrets.SSH_PORT }}
+          U: ${{ secrets.SSH_USER }}
+        run: |
+          umask 077; mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/k
+          printf '%s\n' "$HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/k -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -p "$P" "$U@$H" bash -s <<'EOF'
+          # 읽기만 한다. 공개 로그이므로 접속자 주소와 로그 원문은 출력하지 않고 개수만 센다.
+          set -u
+          f='label=com.docker.compose.project=spell-it'
+          docker ps -a --filter "$f" --format 'OUT {{.Names}} | {{.Status}}'
+          for s in db backend frontend ai turn; do
+            c=spell-it-$s-1
+            docker inspect "$c" --format 'OUT {{.Name}} state={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} restarts={{.RestartCount}} oom={{.State.OOMKilled}} started={{.State.StartedAt}} image={{.Config.Image}}' 2>/dev/null || { echo "OUT $s 컨테이너 없음"; continue; }
+            docker image inspect "$(docker inspect "$c" --format '{{.Image}}')" --format "OUT $s arch={{.Architecture}}"
+          done
+          u=http://127.0.0.1:18080
+          curl -s -m 5 -o /dev/null -w 'OUT 화면 %{http_code}\n' $u/
+          curl -s -m 5 -o /dev/null -w 'OUT API %{http_code}\n' $u/api/healthcheck
+          curl -s -m 5 -o /dev/null -w 'OUT 비로그인 감정 분석 %{http_code}\n' -X POST $u/ai/voicetest
+          curl -s -m 3 -o /dev/null -w 'OUT 웹소켓 %{http_code}\n' $u/api/socket -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' || true
+          docker logs spell-it-ai-1 2>&1 | grep -oE '가중치를 내려받습니다|모델 준비 완료|모델을 준비하지 못했습니다|SHA-256 이 원본과 다릅니다|가중치를 보관하지 못했습니다' | sort | uniq -c | sed 's/^/OUT ai 로그: /'
+          echo "OUT 백엔드 ERROR 로그 수: $(docker logs spell-it-backend-1 2>&1 | grep -c ' ERROR ')"
+          docker logs spell-it-frontend-1 2>/dev/null | awk '
+            $2 != "-" || $4 !~ /^\[/ { next }
+            /"curl\// { curl++; next }
+            $1 ~ /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|127\.|::1$|f[cd][0-9a-f][0-9a-f]:|fe80:)/ { priv++; next }
+            { pub++ }
+            END { printf "OUT 접속 기록 수: 확인용 curl %d / 사설 주소 %d / 공인 주소 %d\n", curl, priv, pub }'
+          docker stats --no-stream --format 'OUT mem {{.Name}} {{.MemUsage}} cpu {{.CPUPerc}}' $(docker ps -q --filter "$f")
+          EOF
