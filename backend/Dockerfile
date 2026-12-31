@@ -1,16 +1,8 @@
-FROM openjdk:11-jdk
+# 미리 빌드한 jar 만 담는 실행 전용 이미지 (jar 빌드: ./gradlew build)
+FROM eclipse-temurin:11-jre
 
-VOLUME /tmp
+COPY build/libs/spellit-0.0.1-SNAPSHOT.jar /app.jar
 
-# 생성된 이미지에서 열어줄 
-EXPOSE 8000
+EXPOSE 8080
 
-# JAR_FILE 변수 정의
-ARG JAR_FILE=./build/libs/spellit-0.0.1-SNAPSHOT.jar
-
-# JAR 파일 메인 디렉터리에 복사
-COPY ${JAR_FILE} app.jar
-
-# 시스템 진입점 정의
-ENTRYPOINT ["java", "-jar", "-Dfile.encoding=UTF-8", "/app.jar"]
-
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70.0", "-Dfile.encoding=UTF-8", "-jar", "/app.jar"]
