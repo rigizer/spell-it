@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useEffect } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
+import { playEffect } from '@/utils/effectSound';
 
 interface Props {
   handleSpell: () => void;
@@ -20,7 +21,6 @@ const DarkHall: React.FC<Props> = ({
   handleIdx,
   setIsStart,
 }: Props) => {
-  const { size } = useThree();
   const sceneRef = useRef<Group>(null);
   const batchSystemRef = useRef<BatchedRenderer | null>(null);
 
@@ -52,7 +52,7 @@ const DarkHall: React.FC<Props> = ({
         }
       });
     }
-  }, [size]);
+  }, []);
 
   // scene 애니메이션
   useFrame((state, delta) => {
@@ -76,8 +76,7 @@ const DarkHall: React.FC<Props> = ({
   useEffect(() => {
     let tornado: HTMLAudioElement | null = null;
     if (isSpell) {
-      tornado = new Audio("/bgm/dark.mp3");
-      tornado.play();
+      tornado = playEffect("/bgm/dark.mp3");
     }
     return () => {
       if (tornado) {
