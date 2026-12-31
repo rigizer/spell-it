@@ -31,6 +31,9 @@ jobs:
           done
           u=http://127.0.0.1:18080
           curl -s -m 5 -o /dev/null -w 'OUT 화면 %{http_code}\n' $u/
+          for x in abyss.json bomb.json boulder.json crystal.webp dirt_02.webp doublefireball.json earth.json fireball.json glacier.webp gluttony.json golem.webp iceflake.webp icespike.json icestorm.json leaf.webp light.json lightless.json magic_05.webp muzzle.json orb.webp permafrost.json rock.webp rock2.json slash_03.webp smoke.webp snowflake.webp ssafy.webp ssafyskill.json start.json storm.json sword.json sword.webp texture1.webp texture2.webp tornado.webp tripletest.json tripletornado.json; do
+            curl -s -m 10 -o /dev/null -w "OUT 효과 $x %{http_code} %{content_type} %{size_download}\n" $u/models/skilljson/game/$x
+          done
           curl -s -m 5 -o /dev/null -w 'OUT API %{http_code}\n' $u/api/healthcheck
           curl -s -m 5 -o /dev/null -w 'OUT 비로그인 감정 분석 %{http_code}\n' -X POST $u/ai/voicetest
           curl -s -m 3 -o /dev/null -w 'OUT 웹소켓 %{http_code}\n' $u/api/socket -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' || true
