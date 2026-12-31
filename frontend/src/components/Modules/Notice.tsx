@@ -7,14 +7,14 @@ import { noticeActions } from '@/store/notice';
 import friendStyle from '@/components/Friend/Friend.module.css';
 import Dialog from './Dialog';
 
-// 게임이나 로그인이 중단됐을 때 화면을 옮기고 이유를 알린다
+// 게임이나 로그인이 중단됐을 때 화면을 옮기고 이유를 알린다. 요청의 결과처럼 화면을 옮기지 않는 안내도 띄운다
 const Notice = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const notice = useSelector((state: RootState) => state.notice.current);
 
   useEffect(() => {
-    if (notice) navigate(notice.to, { replace: true });
+    if (notice?.to) navigate(notice.to, { replace: true });
   }, [notice]);
 
   if (!notice) return null;
