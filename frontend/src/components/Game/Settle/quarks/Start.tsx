@@ -81,12 +81,13 @@ const Start: React.FC<Props> = ({
 
   // 사운드
   useEffect(() => {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       if (isStart) {
         const spell = new Audio("/bgm/startspell.mp3");
         spell.play();
       }
     }, 500);
+    return () => clearTimeout(timer);
   }, [isStart]);
 
   return (
