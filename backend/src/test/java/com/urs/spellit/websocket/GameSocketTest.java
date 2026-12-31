@@ -12,12 +12,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Value;
 import tools.jackson.databind.JsonNode;
 
+import java.net.http.WebSocketHandshakeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.CompletionException;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class GameSocketTest extends SocketTestSupport {
 	@Value("${secret.key}")
@@ -125,6 +128,18 @@ class GameSocketTest extends SocketTestSupport {
 		p[1].expect("gameOver");
 		a.send("matchStart", "");
 		assertThat(a.closeCode()).isEqualTo(4401);
+	}
+
+	/* ===== Origin ===== */
+
+	@Test
+	@DisplayName("다른 사이트의 Origin 은 거부하고 같은 호스트는 허용한다")
+	void checksOrigin() {
+		Throwable thrown = catchThrowable(() -> new GameClient(port, 0, "https://evil.example"));
+		assertThat(thrown).isInstanceOf(CompletionException.class);
+		assertThat(thrown.getCause()).isInstanceOf(WebSocketHandshakeException.class);
+		assertThat(((WebSocketHandshakeException) thrown.getCause()).getResponse().statusCode()).isEqualTo(403);
+		clients.add(new GameClient(port, 0, "https://localhost"));
 	}
 
 	/* ===== 입력 검증 ===== */
@@ -259,6 +274,15 @@ class GameSocketTest extends SocketTestSupport {
 		playTurnFromReady(p, 120, 0);
 		assertThat(p[0].expect("gameOver").path("result").asString()).isEqualTo("win");
 		assertThat(p[1].expect("gameOver").path("result").asString()).isEqualTo("lose");
+		// 전적은 서버가 이미 기록했고, 클라이언트가 보낸 결과로는 바뀌지 않는다
+		for (int i = 0; i < 2; i++) {
+			JsonNode record = json(http("PUT", "/member/record", p[1].token, "{\"playResult\":\"win\"}"));
+			assertThat(record.path("winCount").asInt()).isZero();
+			assertThat(record.path("loseCount").asInt()).isEqualTo(1);
+			assertThat(record.path("playCount").asInt()).isEqualTo(1);
+			assertThat(record.path("exp").asInt()).isEqualTo(300);
+		}
+		assertThat(member(p[0].id).getWinCount()).isEqualTo(1);
 		await(() -> !member(a.id).getIsPlaying() && !member(b.id).getIsPlaying());
 
 		// 다시 매칭한 뒤에도 정상 종료된 게임에서는 otherDrop 이 오지 않는다

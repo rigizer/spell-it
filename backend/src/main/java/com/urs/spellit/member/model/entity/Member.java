@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.urs.spellit.common.model.BaseTimeEntity;
 import com.urs.spellit.game.entity.DeckEntity;
 import com.urs.spellit.game.entity.GameCharacterEntity;
-import com.urs.spellit.member.model.dto.MemberRecordRequestDto;
 import com.urs.spellit.security.auth.entity.Authority;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
@@ -109,10 +108,9 @@ public class Member extends BaseTimeEntity {
     {
         this.gameCharacterEntity=gameCharacter;
     }
-    public void changeRecord(MemberRecordRequestDto memberRecordRequestDto)
+    public void changeRecord(String gameResult)
     {
         int expMax=1000;
-        String gameResult=memberRecordRequestDto.getPlayResult();
         int plusExp=0;
 
         if(gameResult.equals("win"))

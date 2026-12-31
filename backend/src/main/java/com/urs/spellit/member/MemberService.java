@@ -66,12 +66,16 @@ public class MemberService {
         return gameCharacterEntity; //곽춘배 반환
     }
 
-    public MemberRecordResponseDto updateRecord(MemberRecordRequestDto memberRecordRequestDto)
+    public MemberRecordResponseDto getRecord()
     {
-        Optional<Member> member=memberRepository.findById(SecurityUtil.getCurrentMemberId());
-        member.get().changeRecord(memberRecordRequestDto);
-        memberRepository.save(member.get());
-        return MemberRecordResponseDto.of(member.get());
+        return MemberRecordResponseDto.of(memberRepository.findById(SecurityUtil.getCurrentMemberId()).orElseThrow());
+    }
+
+    /** 게임 서버가 판정한 결과(win, lose, draw)를 전적에 반영 */
+    @Transactional
+    public void recordResult(long memberId, String result)
+    {
+        memberRepository.findWithLockById(memberId).orElseThrow().changeRecord(result);
     }
 
     public List<CardEntity> setUserDeck(List<CardEntity> cardEntities) {

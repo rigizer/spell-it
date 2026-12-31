@@ -201,11 +201,16 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 		}
 	}
 
-	/** 결과를 판정해 각자에게 알린다 */
+	/** 결과는 서버가 판정한 대로 기록하고 각자에게 알린다 */
 	private void finishGame(RoomInfo room) {
 		for (PlayerDto me : room.getPlayerList()) {
 			PlayerDto other = room.getOther(me);
 			String result = me.getHp() > 0 ? "win" : other.getHp() > 0 ? "lose" : "draw";
+			try {
+				memberService.recordResult(me.getMemberId(), result);
+			} catch (RuntimeException e) {
+				logger.error("전적 저장에 실패했습니다. memberId : {}", me.getMemberId(), e);
+			}
 			me.getConnection().send(SocketMessages.of("gameOver", Map.of("result", result)));
 		}
 	}

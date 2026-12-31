@@ -1,7 +1,9 @@
 package com.urs.spellit.member;
 
 import com.urs.spellit.member.model.entity.Member;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -27,6 +29,10 @@ public interface MemberRepository extends JpaRepository<Member,Long> {
               and exists (select 1 from RefreshToken r where r.key = :tokenKey)
             """)
     Optional<String> findNicknameOfLoggedInMember(@Param("memberId") long memberId, @Param("tokenKey") String tokenKey);
+
+    // 전적 저장과 접속 상태 변경이 겹쳐도 서로 덮어쓰거나 실패하지 않게 한다
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Member> findWithLockById(long id);
 
     @Modifying
     @Transactional
