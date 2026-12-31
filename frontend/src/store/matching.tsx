@@ -30,6 +30,10 @@ const matchingSlice = createSlice({
   name: 'matching',
   initialState: initialMatchingState,
   reducers: {
+    // 게임이 끝나면 다음 매칭을 위해 초기화
+    reset() {
+      return initialMatchingState
+    },
     connected(state){
       // state.connected = !state.connected
       state.connected = true

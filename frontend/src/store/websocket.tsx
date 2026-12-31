@@ -186,6 +186,8 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
         dispatch(gameActions.startResult())
         console.log('gameOver에서 찍는', info.result)
         dispatch(gameActions.setResult(info.result))
+        dispatch(matchingActions.reset())
+        dispatch(costActions.reset())
 
       } else if (type === 'friendLogin') {
         const friendId = info.friendId;
