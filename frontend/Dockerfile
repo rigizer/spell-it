@@ -1,20 +1,8 @@
-FROM nginx
+# npm run build 로 만든 build/ 를 담기만 하는 런타임 이미지.
+# RUN 이 없어 x86 CI 에서도 에뮬레이션 없이 arm64 이미지를 만들 수 있다.
+FROM nginx:alpine
 
-RUN mkdir /spellit
+COPY nginx/spellit.conf /etc/nginx/conf.d/default.conf
+COPY build /usr/share/nginx/html
 
-WORKDIR /spellit
-
-RUN mkdir ./build
-
-# spellit에 있는 build 배포파일을 생성한 image의 build 디렉터리로 복사
-COPY ./build ./build
-
-# nginx 의 default.conf 를 삭제
-RUN rm /etc/nginx/conf.d/default.conf
-
-# git nginx.conf 를 아래 경로에 복사
-COPY ./nginx/spellit.conf /etc/nginx/conf.d
-
-EXPOSE 3000
-
-CMD ["nginx", "-g", "daemon off;"]
+EXPOSE 80
