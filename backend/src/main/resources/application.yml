@@ -34,7 +34,7 @@ spring:
       encoding: UTF-8
   servlet:
     multipart:
-      location: /static/resources
+      location: ${java.io.tmpdir}
       enabled: true
       max-file-size: 16MB
       max-request-size: 16MB
