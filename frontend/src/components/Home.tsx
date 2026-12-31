@@ -174,7 +174,7 @@ const Home = () => {
       <Canvas
         ref={canvasRef}
       >
-        <ambientLight intensity={0.8} />
+        <ambientLight intensity={0.8 * Math.PI} />
 
         {/* <OrbitControls /> */}
         {cha_name === "AK" && <AKDefault position={[-3, 0.2, 0]} />}

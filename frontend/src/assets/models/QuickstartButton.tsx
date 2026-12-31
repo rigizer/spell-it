@@ -106,7 +106,8 @@ export default function QuickstartButton(
       onClick={() => {toQuickStart(); quickStart();}}
     >
       <pointLight
-        intensity={2}
+        intensity={2 * Math.PI}
+        decay={0}
         position={[0, 3.061616997868383e-16, 5]}
         rotation={[0, 0, Math.PI]}
       />

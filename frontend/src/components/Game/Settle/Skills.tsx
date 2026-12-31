@@ -92,7 +92,7 @@ props) {
       </div> */}
       <Canvas className="canvas">
         {/* <OrbitControls /> */}
-        <ambientLight intensity={0.8} />
+        <ambientLight intensity={0.8 * Math.PI} />
 
         {/* 배경이미지 */}
         {/* <Background position={[0, 0, 0]} /> */}
