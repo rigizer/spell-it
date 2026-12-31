@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
+import { createTimers } from '@/utils/timers';
 
 
 interface Props {
@@ -117,24 +118,26 @@ const FireBall: React.FC<Props> = ({
 
   useEffect(() => {
     let sound: HTMLAudioElement | null = null;
+    const timers = createTimers();
     if (isSpell) {
-      const test = setInterval(() => {
+      const test = timers.every(() => {
         sound = new Audio("/bgm/fireball.mp3");
         sound.play();
       }, 1200);
-      setTimeout(() => {
+      timers.after(() => {
         clearInterval(test);
         sound = null;
       }, 4000);
     }
 
     return () => {
+      timers.clear();
       if (sound) {
         sound.pause();
         sound.currentTime = 0;
       }
     };
-  });
+  }, [isSpell]);
 
   return (
     <>

@@ -4,6 +4,7 @@ import { Sprite, SpriteMaterial } from "three";
 import * as THREE from "three";
 import { useDispatch } from "react-redux";
 import { settleActions } from "@/store/settle";
+import { createTimers } from '@/utils/timers';
 
 interface Props {
   handleSpell: () => void;
@@ -85,26 +86,23 @@ const Lightning: React.FC<Props> = ({
 	},[])
 
 
+  // 스킬이 끝나거나 화면을 벗어나면 겹쳐 재생 중인 소리까지 모두 멈춘다
   useEffect(() => {
-    let thunder: HTMLAudioElement | null = null;
-    if (isSpell) {
-      const test = setInterval(() => {
-        thunder = new Audio("/bgm/thunder.mp3");
-        thunder.play();
-      }, 500);
-      setTimeout(() => {
-        clearInterval(test);
-        thunder = null;
-      }, 4000);
-    }
+    if (!isSpell) return;
+    const timers = createTimers();
+    const sounds: HTMLAudioElement[] = [];
+    const interval = timers.every(() => {
+      const sound = new Audio("/bgm/thunder.mp3");
+      sounds.push(sound);
+      sound.play().catch((error) => console.log("효과음 재생 중단", error));
+    }, 500);
+    timers.after(() => clearInterval(interval), 4000);
 
     return () => {
-      if (thunder) {
-        thunder.pause();
-        thunder.currentTime = 0;
-      }
+      timers.clear();
+      sounds.forEach((sound) => sound.pause());
     };
-  });
+  }, [isSpell]);
 
   return (
     <>
