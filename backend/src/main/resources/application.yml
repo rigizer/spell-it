@@ -47,6 +47,9 @@ logging:
 secret:
   key: ${JWT_SECRET}
 
+cors:
+  allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}
+
 # 화상/음성 채팅. OPENVIDU_URL 이 비어 있으면 비활성화
 openvidu:
   url: ${OPENVIDU_URL:}
