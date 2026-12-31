@@ -123,7 +123,9 @@ start() {
 PREVIOUS="$(sed -n 's/^IMAGE_TAG=//p' .env)"
 if ! start "$TAG"; then
   IMAGE_TAG="$TAG" docker compose ps -a >&2 || true
-  IMAGE_TAG="$TAG" docker compose logs --tail 80 >&2 || true
+  # 이 출력은 공개되는 Actions 로그에 남으므로 접속자 주소가 들어 있는 frontend 로그는 시작 실패 이유만 보여 준다
+  IMAGE_TAG="$TAG" docker compose logs --tail 80 db backend >&2 || true
+  IMAGE_TAG="$TAG" docker compose logs --tail 80 frontend 2>&1 | grep -F '[emerg]' >&2 || true
   if [ -n "$PREVIOUS" ] && [ "$PREVIOUS" != "$TAG" ]; then
     echo "이전 버전($PREVIOUS)으로 되돌립니다." >&2
     start "$PREVIOUS" || echo "롤백도 실패했습니다." >&2
