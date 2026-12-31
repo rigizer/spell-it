@@ -136,10 +136,6 @@ function Settle() {
             if (d >= p2Hp) {
               d = p2Hp;
             }
-            setTimeout(() => {
-              setIsCanvas(false);
-              // dispatch(playerActions.p2HpDecrese(d));
-            }, 3000);
           } else {
             console.log("공격 당하는중,,");
             if (p1Deffense) {
@@ -148,10 +144,6 @@ function Settle() {
             if (d >= p1Hp) {
               d = p1Hp;
             }
-            setTimeout(() => {
-              setIsCanvas(false);
-              // dispatch(playerActions.p1HpDecrese(d));
-            }, 3000);
           }
         }, 15000);
         console.log("===========");
