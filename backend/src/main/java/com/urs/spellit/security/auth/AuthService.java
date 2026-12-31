@@ -87,7 +87,7 @@ public class AuthService {
         }
     }
 
-    @Transactional
+    // 트랜잭션으로 묶으면 회원을 조회한 뒤에 다른 로그인이 바꾼 토큰을 덮어쓸 때 MariaDB 가 거부하므로 따로 저장한다
     public TokenDto login(MemberRequestDto memberRequestDto) {
         // 1. Login ID/PW 를 기반으로 AuthenticationToken 생성
         UsernamePasswordAuthenticationToken authenticationToken = memberRequestDto.toAuthentication();
@@ -100,12 +100,7 @@ public class AuthService {
         TokenDto tokenDto = tokenProvider.generateTokenDto(authentication);
 
         // 4. RefreshToken 저장
-        RefreshToken refreshToken = RefreshToken.builder()
-                .key(authentication.getName())
-                .value(tokenDto.getRefreshToken())
-                .build();
-
-        refreshTokenRepository.save(refreshToken);
+        refreshTokenRepository.saveValue(authentication.getName(), tokenDto.getRefreshToken());
 
         // 5. 토큰 발급
         return tokenDto;

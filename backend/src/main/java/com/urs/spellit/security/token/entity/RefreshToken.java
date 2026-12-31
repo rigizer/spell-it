@@ -1,6 +1,5 @@
 package com.urs.spellit.security.token.entity;
 
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -21,12 +20,6 @@ public class RefreshToken {
 
     @Column(name = "rt_value")
     private String value;
-
-    @Builder
-    public RefreshToken(String key, String value) {
-        this.key = key;
-        this.value = value;
-    }
 
     public RefreshToken updateValue(String token) {
         this.value = token;
