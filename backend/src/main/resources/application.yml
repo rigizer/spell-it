@@ -31,10 +31,7 @@ spring:
       enabled: true
       force: true
     multipart:
-      location: ${java.io.tmpdir}
-      enabled: true
-      max-file-size: 16MB
-      max-request-size: 16MB
+      enabled: false # 파일을 받는 API 가 없다
 logging:
   level:
     root: info
@@ -43,6 +40,13 @@ logging:
 # base64 인코딩 값, 디코딩 시 64바이트 이상 (HS512). 생성 예: openssl rand -base64 64 | tr -d '\n'
 secret:
   key: ${JWT_SECRET}
+
+# API 문서(/api/swagger-ui.html). 로컬 개발에서만 켠다
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
 
 cors:
   allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}

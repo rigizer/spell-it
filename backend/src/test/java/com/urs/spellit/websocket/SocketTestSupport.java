@@ -15,6 +15,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
@@ -36,7 +37,10 @@ abstract class SocketTestSupport {
 
 	protected final List<GameClient> clients = new ArrayList<>();
 
-	protected record Account(long id, String token, String refreshToken) {
+	protected record Account(long id, String email, String token, String refreshToken) {
+		String credentials() {
+			return body("email", email, "password", "pw");
+		}
 	}
 
 	@AfterEach
@@ -135,17 +139,37 @@ abstract class SocketTestSupport {
 	}
 
 	protected Account signup() {
-		long n = SEQUENCE.incrementAndGet();
-		String body = "{\"email\":\"t%d@test\",\"password\":\"pw\",\"nickname\":\"t%d\"}".formatted(n, n);
+		String n = unique();
+		String email = "t" + n + "@test";
+		String body = body("email", email, "password", "pw", "nickname", "t" + n);
 		long id = json(http("POST", "/auth/signup", null, body)).path("id").asLong();
 		JsonNode token = json(http("POST", "/auth/login", null, body));
-		return new Account(id, token.path("accessToken").asString(), token.path("refreshToken").asString());
+		return new Account(id, email, token.path("accessToken").asString(), token.path("refreshToken").asString());
 	}
 
-	protected HttpResponse<String> http(String method, String path, String token, String body) {
+	protected static String unique() {
+		return Long.toString(SEQUENCE.incrementAndGet());
+	}
+
+	/** 이름과 값을 번갈아 받아 JSON 으로 만든다 */
+	protected static String body(String... fields) {
+		Map<String, String> body = new HashMap<>();
+		for (int i = 0; i < fields.length; i += 2) body.put(fields[i], fields[i + 1]);
+		return GameClient.MAPPER.writeValueAsString(body);
+	}
+
+	/** 화면과 같은 순서로 친구가 된다 */
+	protected void befriend(GameClient a, GameClient b) {
+		json(http("POST", "/member/friend/ask", a.token, "{\"friendId\":" + b.id + "}"));
+		json(http("POST", "/member/friend/accept", b.token, "{\"friendId\":" + a.id + "}"));
+	}
+
+	protected HttpResponse<String> http(String method, String path, String token, String body, String... headers) {
 		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api" + path))
+				.timeout(Duration.ofSeconds(30))
 				.header("Content-Type", "application/json")
 				.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+		if (headers.length > 0) request.headers(headers);
 		if (token != null) request.header("Authorization", "Bearer " + token);
 		return HTTP.sendAsync(request.build(), HttpResponse.BodyHandlers.ofString()).join();
 	}
