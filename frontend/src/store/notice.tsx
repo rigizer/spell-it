@@ -2,7 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 type NoticeType = {
   message: string,
-  to: '/home' | '/login', // 안내와 함께 이동할 화면
+  to?: '/home' | '/login', // 안내와 함께 이동할 화면. 없으면 지금 화면에 띄운다
 };
 
 const noticeSlice = createSlice({
