@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router";
 
 import { MathUtils, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from "three";
@@ -88,9 +88,14 @@ export default function QuickstartButton(
     }
   });
 
+  // 이동하기 전에 화면을 벗어나면(친구 대전 시작, 덱 설정 등) 취소한다
+  const quickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(quickTimer.current), []);
+
   const toQuickStart = () => {
     setIsQuick(!isQuick);
-    setTimeout(() => {
+    clearTimeout(quickTimer.current);
+    quickTimer.current = setTimeout(() => {
       navigate("/matching");
     }, 4000);
   };
