@@ -59,8 +59,7 @@ public class SecurityConfig {
                 auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
                 // 로그인, 회원가입 API 는 토큰이 없는 상태에서 요청이 들어오기 때문에 permitAll 설정
                 // 소켓은 연결한 뒤 첫 메시지로 인증한다
-                auth.requestMatchers("/auth/withdrawal", "/auth/logout").authenticated(); // 본인만 가능
-                auth.requestMatchers("/auth/**", "/socket", "/member/**").permitAll();
+                auth.requestMatchers("/auth/login", "/auth/signup/**", "/auth/reissue", "/socket").permitAll();
                 if (swaggerEnabled) {
                     auth.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll();
                 }

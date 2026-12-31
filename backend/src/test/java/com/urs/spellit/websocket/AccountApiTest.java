@@ -34,6 +34,16 @@ class AccountApiTest extends SocketTestSupport {
 	/* ===== 공개 범위 ===== */
 
 	@ParameterizedTest
+	@CsvSource({"GET,/member/info", "GET,/member/info/1", "PUT,/member/info", "GET,/member/deck", "POST,/member/deck", "PUT,/member/character",
+			"PUT,/member/record", "POST,/member/friend/ask", "POST,/member/friend/accept", "GET,/member/friend/list",
+			"GET,/member/friend/wait", "DELETE,/member/friend/delete/1", "PUT,/auth/changepwd", "POST,/auth/logout"})
+	@DisplayName("로그인하지 않으면 401 이다")
+	void anonymousIsUnauthorized(String method, String path) {
+		String body = path.equals("/member/deck") ? "[]" : "{\"password\":\"a\",\"passwordConfirm\":\"a\"}";
+		assertThat(http(method, path, null, body).statusCode()).isEqualTo(401);
+	}
+
+	@ParameterizedTest
 	@ValueSource(strings = {"/swagger-ui/index.html", "/swagger-ui.html", "/v3/api-docs", "/v3/api-docs/swagger-config", "/resources/images?path=."})
 	@DisplayName("API 문서와 서버의 임시 파일은 공개하지 않는다")
 	void hidesDocsAndFiles(String path) {
