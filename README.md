@@ -57,6 +57,7 @@
 | 백엔드 | Java 11, Spring Boot 2.7, Spring Security + JWT, Spring Data JPA, WebSocket |
 | 데이터베이스 | MariaDB |
 | 음성 감정 분석 | Python 3.14, Flask, ONNX Runtime (DenseNet121) |
+| 음성 채팅 | WebRTC, coturn |
 | 인프라 | Docker Compose, nginx, GitHub Actions, GHCR, Raspberry Pi (이미지는 arm64, amd64 지원) |
 
 ## 구조
@@ -69,7 +70,9 @@ flowchart LR
         F -->|/api, /api/socket| B[backend<br/>Spring Boot]
         B --> D[(MariaDB)]
         F -->|/ai/voicetest| A[ai<br/>감정 분석]
+        T[turn<br/>coturn]
     end
+    U <-->|음성 채팅<br/>UDP 3478| T
 ```
 
 ```text
@@ -146,7 +149,8 @@ bash deploy/deploy.sh local
 | `DB_USERNAME`, `DB_PASSWORD` | O | MariaDB 계정 |
 | `JWT_SECRET` | O | Base64 문자열, 디코딩 시 64바이트 이상 |
 | `DB_URL` | | JDBC 주소 (기본값: `localhost:3306/spellit`) |
-| `OPENVIDU_URL`, `OPENVIDU_SECRET` | | 비우면 음성 채팅 꺼짐 |
+| `TURN_SECRET` | | 음성 채팅 중계 서버와 같은 비밀값. 비우면 음성 채팅 꺼짐 |
+| `TURN_HOST`, `TURN_PORT` | | 중계 서버 주소. 호스트를 비우면 접속한 사이트와 같은 호스트 (기본 포트: `3478`) |
 | `CORS_ALLOWED_ORIGIN` | | 기본값 `http://localhost:3000` |
 
 ### 프론트 환경변수 (빌드 시점에 적용)
@@ -154,13 +158,13 @@ bash deploy/deploy.sh local
 | 이름 | 설명 |
 |---|---|
 | `REACT_APP_VOICE_API_URL` | 감정 분석 서버 주소. 비우면 콤보 보너스 없이 진행 |
-| `REACT_APP_OPENVIDU_ENABLED` | `true`일 때만 음성 채팅 사용 |
 
 ## 배포
 
 `main`에 머지하면 GitHub Actions가 테스트 → amd64/arm64 공용 이미지 빌드 → GHCR 푸시 → SSH 배포를 수행합니다.
 서버의 `~/Desktop/docker/spell-it`에 배포되며, 헬스체크에 실패하면 이전 버전으로 되돌립니다.
 서버는 64비트 arm64와 amd64를 모두 지원하며, Docker가 CPU에 맞는 이미지를 받습니다.
+배포하는 동안 진행 중이던 대전은 끊기지만, 백엔드를 먼저 정상 종료하므로 전적에는 기록되지 않습니다.
 감정 분석 서버는 게임이 정상으로 뜬 뒤에 따로 갱신하고, 실패해도 배포는 성공으로 처리합니다.
 
 **Actions secrets**
@@ -176,11 +180,32 @@ DB 비밀번호와 JWT 키는 첫 배포 때 서버의 `.env`에 자동 생성�
 
 **리버스 프록시:** 마이크는 HTTPS에서만 동작하므로 SSL이 필요하고, 웹소켓 지원을 켜야 합니다.
 
+### 음성 채팅
+
+대전 중인 두 사람의 목소리를 중계 서버(coturn)가 이어 줍니다. 서로 직접 연결하지 않으므로 상대에게 IP가 드러나지 않습니다.
+
+**공유기에서 한 번만 설정하세요:** 외부 포트 **UDP 3478**을 이 서버의 내부 IP, 포트 3478로 포트포워딩합니다.
+UDP가 막힌 네트워크의 사용자까지 받으려면 **TCP 3478**도 같은 방법으로 추가합니다.
+리버스 프록시(Nginx Proxy Manager) 설정은 바꿀 필요가 없습니다. 포트를 열지 않으면 음성 채팅만 연결되지 않고 게임은 그대로 진행됩니다.
+
+- 데스크톱 브라우저를 우선으로 만들었습니다.
+- 비밀값(`TURN_SECRET`)은 배포할 때 서버의 `.env`에 자동으로 추가됩니다.
+- 중계 서버를 시작하지 못하면 배포 로그에 경고를 남기고, 음성 채팅만 끈 채 배포를 마칩니다.
+- 중계 서버는 자기 자신 외의 주소로는 연결해 주지 않아, 다른 컨테이너나 내부망으로 가는 통로가 되지 않습니다.
+
+서버의 `.env`를 고친 뒤 GitHub Actions에서 배포를 다시 실행하면 반영됩니다.
+
+| 이름 | 설명 |
+|---|---|
+| `TURN_SECRET` | `TURN_SECRET=`처럼 값을 비우면 음성 채팅이 꺼집니다. 다시 켜려면 줄을 지웁니다 (새 값이 만들어짐) |
+| `TURN_PORT` | 기본값 `3478`. 바꾸면 공유기의 외부 포트와 내부 포트도 같은 값으로 바꿉니다 |
+| `TURN_HOST` | 음성 채팅만 다른 주소로 접속하게 할 때 지정 |
+| `TURN_NET` | 중계 서버 전용 네트워크의 앞 세 자리. 기본값 `10.213.178`, 기존 네트워크와 겹칠 때 변경 |
+
 ## 알려진 제약
 
 - 음성 인식은 Web Speech API를 지원하는 Chrome 사용을 권장합니다.
 - 음성 감정 분석은 정확도가 낮아 화난 목소리가 아니어도 추가 데미지가 나오거나, 화를 내도 나오지 않을 수 있습니다.
-- 음성 채팅(OpenVidu 2.x)은 arm64를 지원하지 않아 라즈베리파이에서는 꺼져 있습니다.
 - 게임 중 상대가 접속을 끊으면 남은 플레이어에게 알림이 가지 않습니다.
 
 ## 팀
