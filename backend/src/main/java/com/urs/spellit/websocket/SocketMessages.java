@@ -4,6 +4,7 @@ import org.springframework.web.socket.TextMessage;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -19,7 +20,16 @@ final class SocketMessages {
 		HashMap<String, Object> dto = new HashMap<>();
 		dto.put("type", type);
 		dto.put("info", info);
-		return new TextMessage(MAPPER.writeValueAsString(dto));
+		return new TextMessage(wellFormed(MAPPER.writeValueAsString(dto)));
+	}
+
+	/** 짝이 없는 서로게이트를 보내면 받는 쪽 소켓이 닫히므로 '?' 로 바꾼다 */
+	private static String wellFormed(String json) {
+		return isWellFormed(json) ? json : new String(json.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
+	}
+
+	static boolean isWellFormed(String text) {
+		return StandardCharsets.UTF_8.newEncoder().canEncode(text);
 	}
 
 	static TextMessage error(String msg) {

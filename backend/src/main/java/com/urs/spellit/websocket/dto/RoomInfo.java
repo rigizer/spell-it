@@ -39,6 +39,9 @@ public class RoomInfo {
 	private int cardIdx;
 	@JsonIgnore
 	private boolean cardScored;
+	/* 지금 카드에서 콤보 발동을 알렸는지 */
+	@JsonIgnore
+	private boolean comboSent;
 
 	public void sendMessage(TextMessage msg) {
 		for (PlayerDto p : playerList) {
