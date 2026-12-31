@@ -60,7 +60,6 @@ const Login = () => {
                 for (let f of res.data) {
                   const friend: UserEntityType = {
                     deck: [],
-                    email: f.email,
                     exp: f.exp,
                     gameCharacterEntity: f.gameCharacterEntity,
                     id: f.id,
@@ -83,7 +82,6 @@ const Login = () => {
                 for (let f of data) {
                   const friendWait: UserEntityType = {
                     deck: [],
-                    email: f.email,
                     exp: f.exp,
                     gameCharacterEntity: f.gameCharacterEntity,
                     id: f.id,

@@ -45,7 +45,6 @@ export type UserType = {
 }
 export type UserEntityType = {
   deck: Array<DeckType>,
-  email: string,
   exp: number,
   gameCharacterEntity: GameCharacterType | null,
   id: number,
