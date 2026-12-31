@@ -283,7 +283,7 @@ export const WebSocketProvider =  ({ children }: { children: React.ReactNode }) 
         email: f.email,
         exp: f.exp,
         gameCharacterEntity: f.gameCharacter,
-        id: f.id,
+        id: f.memberId,
         level: f.level,
         nickname: f.nickname,
         playCount: f.playCount,
