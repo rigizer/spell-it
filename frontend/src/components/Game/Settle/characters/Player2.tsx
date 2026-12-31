@@ -49,7 +49,7 @@ export function CBDefault2(props: Props & ThreeElements["group"]) {
     if (props.turn) {
       setTimeout(() => {
         if (props.isSpell) {
-          const time = state.clock.getElapsedTime() - 2;
+          const time = state.clock.elapsedTime - 2;
 
           const sinValue = Math.sin(time * 10);
           const newPosition = sinValue * 0.01;
@@ -153,7 +153,7 @@ export function AKDefault2(props: Props & ThreeElements["group"]) {
     if (props.turn) {
       setTimeout(() => {
         if (props.isSpell) {
-          const time = state.clock.getElapsedTime() - 2;
+          const time = state.clock.elapsedTime - 2;
 
           const sinValue = Math.sin(time * 10);
           const newPosition = sinValue * 0.01;
@@ -257,7 +257,7 @@ export function LUNADefault2(props: Props & ThreeElements["group"]) {
     if (props.turn) {
       setTimeout(() => {
         if (props.isSpell) {
-          const time = state.clock.getElapsedTime() - 2;
+          const time = state.clock.elapsedTime - 2;
 
           const sinValue = Math.sin(time * 10);
           const newPosition = sinValue * 0.01;
