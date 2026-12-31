@@ -19,6 +19,10 @@ import FireBall from "./quarks/FireBall";
 import Explosion from "./quarks/Explosion";
 import Lightning from "./quarks/Lightening";
 import SnowStorm from "./quarks/SnowStorm";
+import WindSword from "./quarks/WindSword";
+import IceSpike from "./quarks/IceSpike";
+import Gluttony from "./quarks/Gluttony";
+import Particles from "./quarks/Particles";
 import BgImg from "./characters/BgImg";
 
 import { fitFov } from "@/utils/stage";
@@ -138,9 +142,26 @@ props) {
         )}
         {/* 여기서부터 실행되는 마법 */}
         {/* WIND */}
+        {isSpell && code === "wind2" && (
+          <WindSword
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+          />
+        )}
         {/* 남양의 폭풍 camera 0*/}
-        {isSpell && (code === "wind3" || code === "wind2") && (
+        {isSpell && code === "wind3" && (
           <>
+            <Particles
+              turn={isMine}
+              parts={[
+                { file: "storm.json", position: [4, -0.7, 0.3], scale: 1 },
+                // 파일 안에서 위로 4.17만큼 떨어져 있어 그만큼 내린다
+                { file: "tripletest.json", position: [1.2, -3.4, -0.5], scale: 0.5 },
+              ]}
+            />
             <Tornado
               handleIdx={handleIdx}
               handleSpell={handleSpell}
@@ -166,8 +187,12 @@ props) {
         )}
         {/* WATER */}
         {isSpell &&
-          (code === "water1" || code === "water2" || code === "water3") && (
+          (code === "water1" || code === "water3") && (
             <>
+              <Particles
+                turn={isMine}
+                parts={[{ file: "permafrost.json", position: [4, -0.8, 0.3], scale: 1 }]}
+              />
               <SnowStorm
                 handleIdx={handleIdx}
                 handleSpell={handleSpell}
@@ -178,6 +203,15 @@ props) {
               />
             </>
           )}
+        {isSpell && code === "water2" && (
+          <IceSpike
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+          />
+        )}
         {/* FIRE */}
         {isSpell && code === "fire1" && (
           <FireBall
@@ -257,8 +291,12 @@ props) {
         )}
         {/* DARK */}
         {/* 무광의 심연 */}
-        {isSpell && (code === "dark1" || code === "dark2") && (
+        {isSpell && code === "dark1" && (
           <>
+            <Particles
+              turn={isMine}
+              parts={[{ file: "lightless.json", position: [3.9, -0.95, 0.1], scale: 1 }]}
+            />
             <DarkHall
               handleIdx={handleIdx}
               handleSpell={handleSpell}
@@ -268,6 +306,15 @@ props) {
               setIsStart={setIsStart}
             />
           </>
+        )}
+        {isSpell && code === "dark2" && (
+          <Gluttony
+            handleIdx={handleIdx}
+            handleSpell={handleSpell}
+            selectCamera={selectCamera}
+            turn={isMine}
+            setIsStart={setIsStart}
+          />
         )}
         {/* 카메라 */}
         <MyCamera

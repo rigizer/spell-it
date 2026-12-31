@@ -7,7 +7,7 @@ const Explosion = (props: SpellProps) => (
     parts={[{ file: "bomb.json", position: [4.6, -0.5, 0.3], scale: 0.17, repeat: 0.7 }]}
     camera={0}
     duration={4500}
-    sound="/bgm/fireball.mp3"
+    sounds={["/bgm/fireball.mp3"]}
     soundInterval={700}
   />
 );

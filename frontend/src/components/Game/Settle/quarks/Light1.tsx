@@ -8,7 +8,7 @@ const Light1 = (props: SpellProps) => (
     parts={[{ file: "light.json", position: [2.4, -0.2, 0.3], scale: 0.2 }]}
     camera={1}
     duration={4500}
-    sound="/bgm/light.mp3"
+    sounds={["/bgm/light.mp3"]}
     soundInterval={1200}
   />
 );
