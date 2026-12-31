@@ -34,6 +34,24 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
     
     console.log('MYCOMBO', isRecording)
 
+    // 콤보 턴 종료: 보너스(value)는 분석에 성공했을 때만 전달되고, 턴은 한 번만 넘어간다
+    const finished = useRef<boolean>(false);
+    const finishCombo = (value?: number) => {
+      if (finished.current) return;
+      finished.current = true;
+      if (value !== undefined) {
+        dispatch(settleActions.setP1Combo(value))
+      }
+      send({
+        event: 'comboEnd',
+        roomId: roomId,
+        memberId: memberId,
+        data: ''
+      });
+      dispatch(gameActions.endCombo());
+      dispatch(gameActions.setIdx());
+    }
+
     async function recording(val: boolean) {
       console.log("recording 호출");
       console.log(isRecording);
@@ -55,6 +73,11 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
 
           // 마이크 mediaStream 생성: Promise를 반환하므로 async/await 사용
           const mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          // 권한 허용이 늦어 이미 턴이 끝났으면 녹음하지 않는다
+          if (finished.current) {
+            mediaStream.getTracks().forEach((track) => track.stop());
+            return;
+          }
           const mediaRecorder = new MediaRecorder(mediaStream);
           
           console.log("mediaStream: " , mediaStream);
@@ -83,6 +106,7 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
               setChunks(audioArray);
               // 녹음이 종료되면, 배열에 담긴 오디오 데이터(Blob)들을 합친다: 코덱도 설정해준다.
               const blob = new Blob(audioArray, { type : 'audio/wav' });
+              mediaStream.getTracks().forEach((track) => track.stop());
               sendAudio(blob)
               // audioUrl = URL.createObjectURL(blob);
               setAudioUrl(URL.createObjectURL(blob));
@@ -125,41 +149,29 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
         
         
 
+        // 응답이 없으면 10초 후 포기
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+
         fetch(`${VOICE_API_URL}/voicetest`, {
             method: "POST",
             headers : {},
-            body : fd
-        }).then(res => res.json()).then(result => {
+            body : fd,
+            signal: controller.signal,
+        }).then(res => {
+            if (!res.ok) throw new Error(`voicetest ${res.status}`);
+            return res.json();
+        }).then(result => {
             /* angry, happy, sad, neutral */
             console.log('***************음성분석 결과 왔따*************')
             console.log(result.emotion);
             console.log(result.value);
             // alert(result.emotion)
-            if(result.emotion === 'angry'){
-              dispatch(settleActions.setP1Combo(result.value))
-            };
-            send({
-              event: 'comboEnd',
-              roomId: roomId,
-              memberId: memberId,
-              data: ''
-            });
-          dispatch(gameActions.endCombo());
-          console.log("idx와 attacks.length : ", idx, attacks.length);
-          if (idx + 1 >= attacks.length) {
-            console.log("defenseTurn send***********************");
-              // send({
-              //   event: 'defenseTurn',
-              //   roomId: roomId,
-              //   memberId: memberId,
-              //   data: {combo: p1Combo}
-              // })
-              dispatch(gameActions.setIdx());
-          } else {
-            console.log("mycombo에서 setIdx***********************");
-              dispatch(gameActions.setIdx());
-            }
-        })
+            finishCombo(result.emotion === 'angry' ? result.value : undefined);
+        }).catch(err => {
+            console.log('음성분석 실패, 콤보 보너스 없이 진행', err);
+            finishCombo();
+        }).finally(() => clearTimeout(timeout))
     }
 
 
@@ -190,7 +202,10 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
     
 
     const handleClick = () => {
-      recording(false)
+      // 음성 분석 서버가 없으면 녹음하지 않는다
+      if (VOICE_API_URL) {
+        recording(false).catch(err => console.log('녹음 시작 실패', err))
+      }
 
       const interval = setInterval(() => {
         setSec(sec => sec-1);
@@ -205,7 +220,14 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
       setTimeout(() => {
         clearInterval(interval);
         console.log('setTimeout ', isRecording)
-        recording(true)
+        if (savedIsRecording.current) {
+          recording(true).catch(err => {
+            console.log('녹음 종료 실패', err)
+            finishCombo()
+          })
+        } else {
+          finishCombo()
+        }
         // setIsRecording(false);
       }, 5000)
       // return () => {}
