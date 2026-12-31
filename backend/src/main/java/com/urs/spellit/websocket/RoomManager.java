@@ -5,6 +5,8 @@ import com.urs.spellit.websocket.dto.PlayerDto;
 import com.urs.spellit.websocket.dto.RoomInfo;
 import com.urs.spellit.websocket.dto.SelectedCardsDto;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import tools.jackson.databind.JsonNode;
@@ -22,12 +24,19 @@ public class RoomManager {
 	private final ConnectionRegistry connections;
 	private final PresenceService presenceService;
 
+	private boolean shuttingDown;
 	private long lastRoomId; // 0 은 방이 없다는 뜻
 	private final Map<Long, RoomInfo> rooms = new HashMap<>(); // 회원 id → 게임 중인 방
 	private final LinkedHashMap<Long, PlayerDto> readyQueue = new LinkedHashMap<>();
 	private final Map<Long, Invite> invites = new HashMap<>(); // 초대한 회원 id → 초대
 
 	private record Invite(long roomId, PlayerDto inviter, long inviteeId) {
+	}
+
+	/** 소켓이 닫히기 전에 호출된다 */
+	@EventListener(ContextClosedEvent.class)
+	public synchronized void shutdown() {
+		shuttingDown = true;
 	}
 
 	/** @return 같은 회원이 쓰던 이전 소켓, 없으면 null */
@@ -93,7 +102,7 @@ public class RoomManager {
 				.filter(i -> i.roomId() == roomId && i.inviteeId() == player.getMemberId())
 				.findFirst().orElse(null);
 		if (invite == null) { // 신청한 친구가 이미 나갔다
-			player.getConnection().send(otherDrop(roomId, "unavailable"));
+			player.getConnection().send(SocketMessages.otherDrop(roomId, "unavailable", null));
 			return;
 		}
 		leaveMatching(player.getMemberId(), "left");
@@ -339,17 +348,21 @@ public class RoomManager {
 		invites.remove(memberId);
 		RoomInfo room = rooms.get(memberId);
 		if (room == null) return;
+		PlayerDto leaver = room.getPlayer(memberId);
+		PlayerDto remaining = room.getOther(leaver);
+		// 방은 락 안에서 한 번만 없어지므로 결과도 한 번만 기록된다.
+		// 두 사람 모두 게임 화면에 들어온 뒤(turn 1 이상)에 나가면 패배. 서버가 꺼지며 끊긴 것은 이탈이 아니다
+		if (room.getTurn() >= 1 && !shuttingDown) {
+			presenceService.forfeit(room.getRoomId(), leaver, remaining, reason);
+		} else {
+			remaining.getConnection().send(SocketMessages.otherDrop(room.getRoomId(), reason, null));
+		}
 		endMatch(room);
-		room.getOther(room.getPlayer(memberId)).getConnection().send(otherDrop(room.getRoomId(), reason));
 	}
 
 	private void refuseInvitesTo(long memberId) {
 		for (Invite invite : List.copyOf(invites.values())) {
 			if (invite.inviteeId() == memberId) refuseInvite(memberId, invite.inviter().getMemberId());
 		}
-	}
-
-	private TextMessage otherDrop(long roomId, String reason) {
-		return SocketMessages.of("otherDrop", Map.of("roomId", roomId, "reason", reason));
 	}
 }

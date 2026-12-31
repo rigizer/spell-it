@@ -26,6 +26,15 @@ final class SocketMessages {
 		return of("error", Map.of("msg", msg));
 	}
 
+	/** @param result 남은 사람의 승리가 기록되었으면 "win", 아니면 null */
+	static TextMessage otherDrop(long roomId, String reason, String result) {
+		Map<String, Object> info = new HashMap<>();
+		info.put("roomId", roomId);
+		info.put("reason", reason);
+		info.put("result", result);
+		return of("otherDrop", info);
+	}
+
 	static JsonNode parse(String payload) {
 		return MAPPER.readTree(payload);
 	}

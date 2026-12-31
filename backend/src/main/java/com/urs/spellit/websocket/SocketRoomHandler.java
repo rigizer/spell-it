@@ -217,15 +217,17 @@ public class SocketRoomHandler extends TextWebSocketHandler {
 
 	/** 결과는 서버가 판정한 대로 기록하고 각자에게 알린다 */
 	private void finishGame(RoomInfo room) {
+		Map<Long, String> results = new HashMap<>();
 		for (PlayerDto me : room.getPlayerList()) {
-			PlayerDto other = room.getOther(me);
-			String result = me.getHp() > 0 ? "win" : other.getHp() > 0 ? "lose" : "draw";
-			try {
-				memberService.recordResult(me.getMemberId(), result);
-			} catch (RuntimeException e) {
-				logger.error("전적 저장에 실패했습니다. memberId : {}", me.getMemberId(), e);
-			}
-			me.getConnection().send(SocketMessages.of("gameOver", Map.of("result", result)));
+			results.put(me.getMemberId(), me.getHp() > 0 ? "win" : room.getOther(me).getHp() > 0 ? "lose" : "draw");
+		}
+		try {
+			memberService.recordResults(results);
+		} catch (RuntimeException e) {
+			logger.error("전적 저장에 실패했습니다. memberId : {}", results.keySet(), e);
+		}
+		for (PlayerDto me : room.getPlayerList()) {
+			me.getConnection().send(SocketMessages.of("gameOver", Map.of("result", results.get(me.getMemberId()))));
 		}
 	}
 

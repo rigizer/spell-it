@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
@@ -71,11 +72,19 @@ public class MemberService {
         return MemberRecordResponseDto.of(memberRepository.findById(SecurityUtil.getCurrentMemberId()).orElseThrow());
     }
 
-    /** 게임 서버가 판정한 결과(win, lose, draw)를 전적에 반영 */
-    @Transactional
-    public void recordResult(long memberId, String result)
+    /**
+     * 게임 서버가 판정한 두 사람의 결과(win, lose, draw)를 함께 전적에 반영
+     *
+     * @param results 회원 id → 결과
+     */
+    // 기본 격리 수준(REPEATABLE READ)에서는 두 번째 회원을 잠그기 전에 접속 상태가 바뀌면
+    // MariaDB 가 "Record has changed since last read" 오류를 낸다
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void recordResults(Map<Long, String> results)
     {
-        memberRepository.findWithLockById(memberId).orElseThrow().changeRecord(result);
+        // 다른 게임의 기록과 겹쳐도 교착되지 않게 항상 id 순서로 잠근다
+        new TreeMap<>(results).forEach((memberId, result) ->
+                memberRepository.findWithLockById(memberId).orElseThrow().changeRecord(result));
     }
 
     public List<CardEntity> setUserDeck(List<CardEntity> cardEntities) {

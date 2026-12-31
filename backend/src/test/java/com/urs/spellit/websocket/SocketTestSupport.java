@@ -159,6 +159,14 @@ abstract class SocketTestSupport {
 		return memberRepository.findById(id).orElseThrow();
 	}
 
+	/** 이 회원의 전적이 한 게임도 없거나(null), 이 결과 한 번뿐인지 확인한다 */
+	protected void assertOnlyResult(GameClient client, String result) {
+		Member member = member(client.id);
+		assertThat(List.of(member.getPlayCount(), member.getWinCount(), member.getLoseCount(), member.getDrawCount()))
+				.as("판, 승, 패, 무")
+				.isEqualTo(result == null ? List.of(0, 0, 0, 0) : result.equals("win") ? List.of(1, 1, 0, 0) : List.of(1, 0, 1, 0));
+	}
+
 	protected boolean isOnline(long id) {
 		return memberRepository.findById(id).map(m -> Boolean.TRUE.equals(m.getIsOnline())).orElse(false);
 	}

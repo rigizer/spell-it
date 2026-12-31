@@ -6,6 +6,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
+import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,6 +24,7 @@ class GameClient implements WebSocket.Listener {
 	private final BlockingQueue<JsonNode> received = new LinkedBlockingQueue<>();
 	private final StringBuilder text = new StringBuilder();
 	private final WebSocket socket;
+	private volatile boolean frozen;
 	String token;
 	long roomId;
 	JsonNode deck;
@@ -66,6 +68,10 @@ class GameClient implements WebSocket.Listener {
 		return next().path("type").asString();
 	}
 
+	JsonNode nextMessage() {
+		return next();
+	}
+
 	/** 대기열을 거쳤든 아니든 매칭된 방 정보를 돌려준다 */
 	JsonNode expectRoomAfterQueue() {
 		JsonNode message = next();
@@ -102,6 +108,11 @@ class GameClient implements WebSocket.Listener {
 		socket.sendClose(WebSocket.NORMAL_CLOSURE, "");
 	}
 
+	/** 네트워크가 끊긴 것처럼 핑에도 응답하지 않는다 */
+	void freeze() {
+		frozen = true;
+	}
+
 	/** 종료 신호 없이 끊는다 */
 	void abort() {
 		socket.abort();
@@ -114,7 +125,13 @@ class GameClient implements WebSocket.Listener {
 			received.add(MAPPER.readTree(text.toString()));
 			text.setLength(0);
 		}
-		webSocket.request(1);
+		if (!frozen) webSocket.request(1);
+		return null;
+	}
+
+	@Override
+	public CompletionStage<?> onPing(WebSocket webSocket, ByteBuffer message) {
+		if (!frozen) webSocket.request(1);
 		return null;
 	}
 

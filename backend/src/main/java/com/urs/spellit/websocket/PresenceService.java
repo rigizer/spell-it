@@ -16,10 +16,11 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongFunction;
 
 /**
- * 온라인, 게임 중 상태를 저장하고 친구들에게 알린다.
+ * 온라인, 게임 중 상태를 저장하고 친구들에게 알린다. 게임 도중 나간 사람의 전적도 여기서 저장한다.
  * 한 스레드에서 일어난 순서대로 처리하므로 재접속이 겹쳐도 마지막 상태가 남는다.
  */
 @Service
@@ -58,26 +59,46 @@ public class PresenceService implements SmartInitializingSingleton {
 		}
 	}
 
+	/** 나간 쪽의 패배와 남은 쪽의 승리를 기록한 뒤 남은 쪽에 알린다 */
+	void forfeit(long roomId, PlayerDto leaver, PlayerDto remaining, String reason) {
+		execute(() -> {
+			String result = null;
+			try {
+				memberService.recordResults(Map.of(leaver.getMemberId(), "lose", remaining.getMemberId(), "win"));
+				result = "win";
+			} catch (RuntimeException e) {
+				logger.error("이탈한 게임의 전적 저장에 실패했습니다. roomId : {}", roomId, e);
+			}
+			remaining.getConnection().send(SocketMessages.otherDrop(roomId, reason, result));
+		});
+	}
+
 	private void update(String type, long memberId, String nickname, LongFunction<List<Long>> save) {
-		try {
-			executor.execute(() -> {
-				try {
-					List<Long> friendsId = save.apply(memberId);
-					for (Long id : friendsId) {
-						connections.send(id, SocketMessages.of(type,
-								Map.of("friendId", memberId, "friendNickname", nickname)));
-					}
-				} catch (RuntimeException e) {
-					logger.error("{} 처리에 실패했습니다.", type, e);
+		execute(() -> {
+			try {
+				List<Long> friendsId = save.apply(memberId);
+				for (Long id : friendsId) {
+					connections.send(id, SocketMessages.of(type,
+							Map.of("friendId", memberId, "friendNickname", nickname)));
 				}
-			});
+			} catch (RuntimeException e) {
+				logger.error("{} 처리에 실패했습니다.", type, e);
+			}
+		});
+	}
+
+	private void execute(Runnable task) {
+		try {
+			executor.execute(task);
 		} catch (RejectedExecutionException e) {
 			// 서버 종료 중. 다음 시작 때 초기화된다
 		}
 	}
 
 	@PreDestroy
-	void shutdown() {
+	void shutdown() throws InterruptedException {
 		executor.shutdown();
+		// 종료 직전에 나간 사람의 전적까지 저장한다
+		executor.awaitTermination(5, TimeUnit.SECONDS);
 	}
 }

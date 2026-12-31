@@ -344,7 +344,11 @@ class GameSocketTest extends SocketTestSupport {
 		if (how.equals("logout")) assertThat(p[1].closeCode()).isEqualTo(1000);
 		await(() -> !member(p[0].id).getIsPlaying() && !member(p[1].id).getIsPlaying());
 		await(() -> isOnline(p[1].id) == stays);
-		assertThat(member(p[0].id).getPlayCount()).isZero();
+		// 게임이 시작된 뒤에 나가면 나간 쪽이 패배한다. 알림을 받았을 때는 이미 기록되어 있다
+		assertThat(info.has("result")).isTrue();
+		assertThat(info.path("result").asString("없음")).isEqualTo(phase >= 1 ? "win" : "없음");
+		assertOnlyResult(p[0], phase >= 1 ? "win" : null);
+		assertOnlyResult(p[1], phase >= 1 ? "lose" : null);
 		// 남은 사람은 바로 다시 매칭할 수 있다
 		match(p[0], login());
 	}
