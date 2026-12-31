@@ -1,6 +1,6 @@
 import { useContext, useEffect } from "react"
-import { useDispatch, useSelector } from "react-redux"
-import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector, useStore } from "react-redux"
+import { useNavigate } from "react-router";
 
 import { WebSocketContext } from '@/store/websocket'
 import { MusicContext } from '@/store/music';
@@ -10,13 +10,14 @@ import { RootState } from "@/store/";
 import './index.css'
 import Versus from "./Versus"
 import Loading from "./Loading"
-import { Root } from "@react-three/fiber/dist/declarations/src/core/renderer";
 import { friendsActions } from '../../store/friends';
+import { resetMatch } from '@/store/match';
 
 
 const Matching = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
 
   const { send } = useContext(WebSocketContext);
 
@@ -55,7 +56,12 @@ const Matching = () => {
     } else {
       dispatch(friendsActions.setIsFriendMatchRequesting(false));
     }
+    // 게임으로 넘어가지 않고 화면을 벗어나면 대기열, 초대, 방에서 나간다
     return () => {
+      const { game, matching, room } = store.getState();
+      if (game.readyTurn) return;
+      send({ event: 'leaveMatch', roomId: matching.connected ? room.roomId : 0, data: '' });
+      dispatch(resetMatch());
     }
   }, []);
 
@@ -68,7 +74,8 @@ const Matching = () => {
     console.log('toReady에 실행되는 useEffect')
     if(readyTurn) {
       console.log('readyTurn 시작이야')
-      navigate(`/game/${roomId}`)
+      // 뒤로 가기를 누르면 다시 매칭되지 않고 홈으로 간다
+      navigate(`/game/${roomId}`, { replace: true })
     }
   }, [readyTurn, navigate]);
 

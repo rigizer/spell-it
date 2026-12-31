@@ -6,8 +6,9 @@ Command: npx gltfjsx@6.1.4 AK_default.glb -t
 import * as THREE from "three";
 import React, { useRef } from "react";
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
 import { useFrame } from "@react-three/fiber";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -18,10 +19,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function CBDefault(props: JSX.IntrinsicElements["group"]) {
+export default function CBDefault(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/CB_default.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
 
   const magicianRef = useRef<THREE.Mesh>(null);
   useFrame((state, delta) => {

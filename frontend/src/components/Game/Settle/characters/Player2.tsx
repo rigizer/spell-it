@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
 import { useRef, useEffect } from "react";
+import type { ThreeElements } from '@react-three/fiber';
 
 type AllGLTFResult = GLTF & {
   nodes: {
@@ -22,10 +23,10 @@ interface Props {
   turn: boolean;
 }
 
-export function CBDefault2(props: Props & JSX.IntrinsicElements["group"]) {
+export function CBDefault2(props: Props & ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/settleglb/CB_default2.glb"
-  ) as AllGLTFResult;
+  ) as unknown as AllGLTFResult;
 
   // 타격 관련 로직
   // 시각적 애니메이션
@@ -125,10 +126,10 @@ export function CBDefault2(props: Props & JSX.IntrinsicElements["group"]) {
   );
 }
 
-export function AKDefault2(props: Props & JSX.IntrinsicElements["group"]) {
+export function AKDefault2(props: Props & ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/settleglb/AK_default2.glb"
-  ) as AllGLTFResult;
+  ) as unknown as AllGLTFResult;
 
   // 타격 관련 로직
   // 시각적 애니메이션
@@ -228,10 +229,10 @@ export function AKDefault2(props: Props & JSX.IntrinsicElements["group"]) {
   );
 }
 
-export function LUNADefault2(props: Props & JSX.IntrinsicElements["group"]) {
+export function LUNADefault2(props: Props & ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/settleglb/LUNA_default2.glb"
-  ) as AllGLTFResult;
+  ) as unknown as AllGLTFResult;
 
   // 타격 관련 로직
   // 시각적 애니메이션

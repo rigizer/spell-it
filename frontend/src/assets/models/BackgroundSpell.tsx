@@ -6,7 +6,8 @@ Command: npx gltfjsx@6.1.4 backgroundspell.glb --types
 import * as THREE from "three";
 
 import { useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -17,10 +18,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function BackgroundSpell(props: JSX.IntrinsicElements["group"]) {
+export default function BackgroundSpell(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/backgroundspell.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
   return (
     <group {...props} dispose={null} scale={[200, 200, 200]}>
       <mesh

@@ -6,6 +6,7 @@ import { matchingActions } from '@/store/matching';
 import { WebSocketContext } from '@/store/websocket'
 import { RootState } from '@/store';
 import { Sound } from '@/store/music';
+import { createTimers } from '@/utils/timers';
 
 interface coinType {
   coin: 0 | 1 | undefined
@@ -53,26 +54,34 @@ function CoinFlipper(coin: coinType) {
   const { versus, versusOpt } = Sound();
 
 
-  const rollingHandler = (): void => {
+  const stopSounds = () => {
+    coinFlipOpt.stop()
+    versusOpt.stop()
+  }
+
+  const rollingHandler = (timers: ReturnType<typeof createTimers>): void => {
     order();
     coinFlip();
 
 
     // 3초 후 동전 던지기 끝냄
-    setTimeout(() => {
+    timers.after(() => {
       console.log('동전 던지기 타이머 on')
       setIsRolling(false) 
-      coinFlipOpt.stop()
-      versusOpt.stop()
-      rollingEnd()}
-      , 3000
-    );
+      stopSounds()
+      rollingEnd()
+    }, 3000);
   };
 
 
   
   useEffect(() => {
-    rollingHandler();
+    const timers = createTimers();
+    rollingHandler(timers);
+    return () => {
+      timers.clear();
+      stopSounds();
+    };
   }, []);
 
   

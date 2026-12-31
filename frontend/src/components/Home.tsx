@@ -29,15 +29,15 @@ import MatchRequestModal from "./Friend/MatchRequestModal";
 import SoundToggleBtn from "@/components/Modules/SoundBtn";
 
 import API from "@/utils/API";
+import { revokeTokens } from "@/utils/auth";
 
 import { UserEntityType } from "@/utils/Types";
 import { friendsActions } from "@/store/friends";
 import { authActions } from "@/store/auth";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 
 import styles from "./Home.module.css";
 import { userActions } from "../store/user";
-import { WebSocketContext } from "@/store/websocket";
 import { MusicContext, Sound } from "@/store/music";
 
 const Home = () => {
@@ -45,7 +45,6 @@ const Home = () => {
   const isLogged = useSelector(
     (state: RootState) => state.auth.isAuthenticated
   );
-  const { send } = useContext(WebSocketContext);
   useEffect(() => {
     if (!isLogged) {
       navigate("/login");
@@ -62,13 +61,9 @@ const Home = () => {
   const { logoutBtn, logoutOpt } = Sound();
 
   const logout = () => {
-    sessionStorage.removeItem("token");
+    revokeTokens();
     dispatch(userActions.logout());
     dispatch(authActions.logout());
-    send({
-      event: "logout",
-      data: "",
-    });
     navigate("/login");
   };
 
@@ -174,7 +169,7 @@ const Home = () => {
       <Canvas
         ref={canvasRef}
       >
-        <ambientLight intensity={0.8} />
+        <ambientLight intensity={0.8 * Math.PI} />
 
         {/* <OrbitControls /> */}
         {cha_name === "AK" && <AKDefault position={[-3, 0.2, 0]} />}

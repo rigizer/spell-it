@@ -4,9 +4,10 @@ import * as THREE from "three";
 import { useState, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { GLTF } from "three-stdlib";
-import { useNavigate } from "react-router-dom";
+import type { GLTF } from "three-stdlib";
+import { useNavigate } from "react-router";
 import { Sound } from '@/store/music';
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -17,10 +18,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function DeckButton(props: JSX.IntrinsicElements["group"]) {
+export default function DeckButton(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/deckbutton.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
 
   const deckRef = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);

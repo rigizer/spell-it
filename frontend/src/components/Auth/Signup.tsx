@@ -1,5 +1,5 @@
 import { useState, FormEvent, ChangeEvent, useRef, useCallback, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { useDispatch } from 'react-redux'
 
 import { userActions } from '@/store/user'
@@ -28,8 +28,8 @@ const Signup = () => {
   const [isPasswordConfirm, setIsPasswordConfirm] = useState<boolean>(false);
   const [signUpAvailable, setSignUpAvailable] = useState<boolean>(false);
 
-  const pw1 = useRef<HTMLInputElement>();
-  const pw2 = useRef<HTMLInputElement>();
+  const pw1 = useRef<HTMLInputElement>(undefined);
+  const pw2 = useRef<HTMLInputElement>(undefined);
 
 
 

@@ -1,4 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { resetMatch } from './match';
 import type { PayloadAction } from '@reduxjs/toolkit'
 import { UserEntityType } from '@/utils/Types';
 
@@ -94,6 +95,12 @@ const friendsSlice = createSlice({
             state.isFriendMatchRequesting = action.payload;
         }
     },
+  extraReducers: (builder) => {
+    builder.addCase(resetMatch, (state) => {
+      state.isFriendMatch = false;
+      state.isFriendMatchRequesting = false;
+    });
+  },
 });
 
 export const friendsActions = friendsSlice.actions;

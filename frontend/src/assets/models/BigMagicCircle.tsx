@@ -29,7 +29,8 @@ import * as THREE from "three";
 import { useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { GLTF } from "three-stdlib";
+import type { GLTF } from "three-stdlib";
+import type { ThreeElements } from '@react-three/fiber';
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -40,10 +41,10 @@ type GLTFResult = GLTF & {
   };
 };
 
-export default function BigMagicCircle(props: JSX.IntrinsicElements["group"]) {
+export default function BigMagicCircle(props: ThreeElements["group"]) {
   const { nodes, materials } = useGLTF(
     "/models/homeglb/bigmagiccircle.glb"
-  ) as GLTFResult;
+  ) as unknown as GLTFResult;
 
   const bigMagicCircleRef = useRef<THREE.Mesh>(null);
 

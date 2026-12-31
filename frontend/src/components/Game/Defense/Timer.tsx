@@ -18,13 +18,13 @@ const Timer = ({ onTime, handleTimer, isDone, handleResult }: TimerProps) => {
   const [sec, setSec] = useState<number>(10);
 
   const time = useRef<number>(10);
-  const timeId = useRef<NodeJS.Timeout | null>(null);
+  const timeId = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 3,2,1 CountDown 관리 state
   const [preSec, setPreSec] = useState<number>(3);
 
   const preTime = useRef<number>(3);
-  const preTimeId = useRef<NodeJS.Timeout | null>(null);
+  const preTimeId = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 3,2,1 CountDown
   useEffect(() => {
@@ -33,11 +33,11 @@ const Timer = ({ onTime, handleTimer, isDone, handleResult }: TimerProps) => {
       setPreSec(preTime.current % 60);
       // 0이되면 게임을 시작시킴
       if (preTime.current === 0) {
-        clearInterval(preTimeId.current as NodeJS.Timeout);
+        clearInterval(preTimeId.current as ReturnType<typeof setTimeout>);
         handleTimer();
       }
     }, 1000);
-    return () => clearInterval(preTimeId.current as NodeJS.Timeout);
+    return () => clearInterval(preTimeId.current as ReturnType<typeof setTimeout>);
     // eslint-disable-next-line
   }, []);
 
@@ -51,7 +51,7 @@ const Timer = ({ onTime, handleTimer, isDone, handleResult }: TimerProps) => {
         setSec(time.current % 60);
       }, 1000);
       // clearInterval함수로 타이머를 정지시킴
-      return () => clearInterval(timeId.current as NodeJS.Timeout);
+      return () => clearInterval(timeId.current as ReturnType<typeof setTimeout>);
     }
   }, [onTime]);
 
@@ -59,7 +59,7 @@ const Timer = ({ onTime, handleTimer, isDone, handleResult }: TimerProps) => {
   useEffect(() => {
     if (time.current <= 0) {
       // 타이머 정지
-      clearInterval(timeId.current as NodeJS.Timeout);
+      clearInterval(timeId.current as ReturnType<typeof setTimeout>);
       // 시간이 끝났으므로 게임진행여부 false로
       handleTimer();
       handleResult();

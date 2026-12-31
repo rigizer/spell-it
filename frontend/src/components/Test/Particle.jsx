@@ -1,5 +1,5 @@
 
-import './Particle.scss'
+import './Particle.css'
 
 const Particle = () => {
 

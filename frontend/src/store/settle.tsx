@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { resetMatch } from './match';
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { useSelector } from "react-redux";
 import { RootState } from "@react-three/fiber";
@@ -81,6 +82,9 @@ const settleSlice = createSlice({
 		addIdx(state){
 			state.idx += 1
 		}
+  },
+  extraReducers: (builder) => {
+    builder.addCase(resetMatch, () => initialSettle);
   },
 });
 

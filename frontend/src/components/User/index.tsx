@@ -13,7 +13,8 @@ import style from './index.module.css'
 import homeBtnImg from '@/assets/ui/homeBtn.svg';
 import characterChangerImg from '@/assets/ui/characterChanges.png'
 import deckChangerImg from '@/assets/ui/cardChanges.png'
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
+import { assetImage } from '@/utils/assets';
 
 interface CardType {
   attribute: number;
@@ -180,7 +181,7 @@ const User = () => {
           <div className={`${style.selectedCharacter}`}>
             <div className={` ${style.characterkBtn}`}>
             {character && <img className={`${style.characterPort}`}
-              src={require(`../../assets/character/${character?.englishName}_portrait.png`)}
+              src={assetImage(`character/${character?.englishName}_portrait.png`)}
               alt="portrait"
             />}
             {character && <img className={`${style.characterChangerImg} ${!mode ? style.activate : null}`} src={characterChangerImg} alt="캐릭터변경"
@@ -215,7 +216,7 @@ const User = () => {
               onClick={(event) => removeCard(event, index)}>
                 <div className={`${style.selectedCardBtn}`}>
                   <div className={`${style.selectedCardBtnImg}`}>
-                    <img src={require(`../../assets/effect/${item.code}.png`)} alt="icon" />
+                    <img src={assetImage(`effect/${item.code}.png`)} alt="icon" />
                   </div>
                   <div className={`${style.selectedCardtitle}`}
                     key={index}

@@ -5,6 +5,7 @@ import { gameActions } from "@/store/game";
 import image1 from "@/assets/minigame/Image1.png";
 import "./Blow.css";
 import { RootState } from "@/store";
+import { assetImage } from '@/utils/assets';
 
 interface onTimeProp {
   onTime: boolean;
@@ -32,8 +33,8 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
     dispatch(gameActions.setMyDefense(isSuccess));
   }, [isSuccess]);
 
-  const streamRef = useRef<MediaStream | null>(null);
-  const handleMicInput = async (stream: MediaStream) => {
+  // 마이크 입력을 분석하기 시작하고, 멈추는 함수를 돌려준다
+  const handleMicInput = (stream: MediaStream) => {
     // audioctx를 만들어 web audio api를 사용할 수 있도록 함
     const audioContext = new AudioContext();
     audioContext.resume();
@@ -53,8 +54,14 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
 
     const canvas = canvasRef.current;
 
+    let frame = 0;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      audioContext.close();
+    };
+
     // null인 경우 return
-    if (!canvas) return;
+    if (!canvas) return stop;
 
     const canvasWidth = canvas.width;
     const canvasHeight = canvas.height;
@@ -62,7 +69,7 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
     // canvas ctx 생성
     const ctx = canvas.getContext("2d");
     // null인 경우 return
-    if (!ctx) return;
+    if (!ctx) return stop;
 
     const draw = (level: number) => {
       // 맨처음에 전체 삭제
@@ -75,7 +82,7 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
     // 실시간으로 음성 분석하여 막대 그래프를 그리고, 특정 레벨 초과시, cnt증가
     const drawFrame = () => {
       // 애니메이션 프레임을 그림(부드러운..)
-      requestAnimationFrame(drawFrame);
+      frame = requestAnimationFrame(drawFrame);
       // 현재 음성의 주파수 데이터 가져오기
       analyzer.getByteFrequencyData(data);
 
@@ -92,32 +99,42 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
       }
     };
     drawFrame();
+    return stop;
   };
 
   useEffect(() => {
+    // 게임이 끝나면 마이크를 쓰지 않는다
+    if (isDone) return;
+    let stream: MediaStream | null = null;
+    let stopAnalysis: (() => void) | undefined;
+    let isOver = false;
+    const release = () => {
+      stopAnalysis?.();
+      stream?.getTracks().forEach((track) => track.stop());
+    };
     // 마이크 권한 요청이 우선시(크롬 법칙에 따라 필수)
     // HTTPS 가 아니면 mediaDevices 가 없다
     navigator.mediaDevices
       ?.getUserMedia({ audio: true })
-      .then((stream) => {
+      .then((newStream) => {
         // stream을 받아왔을 때
-        streamRef.current = stream;
+        stream = newStream;
+        if (isOver) {
+          release();
+          return;
+        }
         // onTime 값이 true일 때 handleMicInput 함수를 실행
         if (onTime) {
-          handleMicInput(stream);
+          stopAnalysis = handleMicInput(stream);
         }
       })
       .catch((error) => console.error(error));
-  }, [onTime]);
-
-  // 게임이 끝나면 마이크 입력 중단
-  useEffect(() => {
-    if (isDone) {
-      streamRef.current?.getTracks().forEach((track) => {
-        track.stop();
-      });
-    }
-  }, [isDone]);
+    // 게임이 끝나거나 화면을 벗어나면 마이크 입력 중단
+    return () => {
+      isOver = true;
+      release();
+    };
+  }, [onTime, isDone]);
 
   // 일정 count이상을 달성하면 게임 정지
   useEffect(() => {
@@ -138,7 +155,7 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
             className="myCharacter"
             style={{ width: "400px" }}
             // src={require(`@/assets/character/AK_attack.png`)}
-            src={require(`../../../assets/character/${p1Character}_attack.png`)}
+            src={assetImage(`character/${p1Character}_attack.png`)}
             alt=""
           />
         </div>
@@ -146,7 +163,7 @@ const Blow = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
           <div className="SpellBox">
             <img
               style={{ width: 800, height: 400 }}
-              src={require(`@/assets/InGame/SpellBox.png`)}
+              src={assetImage('InGame/SpellBox.png')}
               alt=""
             />
             <div id="origin">

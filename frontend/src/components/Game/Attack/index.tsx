@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 
 import { RootState } from "@/store/";
@@ -11,7 +11,6 @@ import  MySpell from "./MySpell";
 import  OtherSpell from "./OtherSpell";
 // import Character from "./Character";
 import game, { gameActions } from "@/store/game";
-// import OpenViduVideo from '@/components/Game/OpenVidu/OpenVidu'
 import MyCombo from "./MyCombo";
 import OtherCombo from "./OtherCombo";
 const Attack = () => {
