@@ -1,26 +1,7 @@
-// import * as THREE from "three";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
 import { RootState } from "@/store";
-import { Html } from "@react-three/drei";
-// import { OrbitControls } from "@react-three/drei";
-
-import BigMagicCircle from "@/assets/models/BigMagicCircle";
-import Undercha from "@/assets/models/Undercha";
-import QuickstartButton from "@/assets/models/QuickstartButton";
-import DeckButton from "@/assets/models/DeckButton";
-import MypageButton from "@/assets/models/MypageButton";
-import CharacterButton from "@/assets/models/CharacterButton";
-// import Ranking from "@/assets/models/Ranking";
-
-// import BackgroundSpell from "@/components/Game/models/BackgroundSpell";
-import AKDefault from "@/assets/models/AKDefault";
-import CBDefault from "@/assets/models/CB_default";
-import LUNADefault from "@/assets/models/LUNA_default";
-import FriendBtn from "@/assets/models/FriendBtn";
-import LogoutBtn from "@/assets/models/LogoutBtn";
 
 import Friend from "./Friend";
 
@@ -36,6 +17,8 @@ import { friendsActions } from "@/store/friends";
 import { authActions } from "@/store/auth";
 import { useLocation, useNavigate } from "react-router";
 
+import HomeScene from "./HomeScene";
+import { touchPixelRatio } from "@/utils/homeLayout";
 import styles from "./Home.module.css";
 import { userActions } from "../store/user";
 import { MusicContext, Sound } from "@/store/music";
@@ -58,7 +41,7 @@ const Home = () => {
 
   // Sound Effect
   const { buttonClick, buttonClickOpt } = Sound();
-  const { logoutBtn, logoutOpt } = Sound();
+  const { logoutBtn, logoutOpt, quickStart } = Sound();
 
   const logout = () => {
     revokeTokens();
@@ -72,6 +55,7 @@ const Home = () => {
   const cha_name = useSelector(
     (state: RootState) => state.user.gameCharacter?.englishName
   );
+  const userId = useSelector((state: RootState) => state.user.id);
   const matchRequestModalFlag = useSelector(
     (state: RootState) => state.friends.matchRequestModalFlag
   );
@@ -152,6 +136,12 @@ const Home = () => {
     setAddFriendModalFlag(false);
   }
 
+  // three 의 기본값은 최대 2배. 터치 기기에서만 더 줄인다
+  const [dpr] = useState<number | [number, number]>(() =>
+    window.matchMedia("(pointer: coarse)").matches
+      ? touchPixelRatio(window.innerWidth, window.innerHeight, window.devicePixelRatio)
+      : [1, 2]);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // 스크롤바 숨김
@@ -161,70 +151,36 @@ const Home = () => {
 
 	const location = useLocation()
 
+  const menu = {
+    openFriends: () => {
+      openFriendPopup();
+      buttonClick();
+    },
+    logout: () => {
+      logout();
+      logoutBtn();
+    },
+  };
+
   return (
-    <div style={{ width: "100%", height: "100vh" }}>
-			{/* <div className={(location.state.from === "/login" && !stopAni)? `${styles.holedown}` : ``}></div> */}
-      <Canvas
-        ref={canvasRef}
-      >
-        <ambientLight intensity={0.8 * Math.PI} />
-
-        {/* <OrbitControls /> */}
-        {cha_name === "AK" && <AKDefault position={[-3, 0.2, 0]} />}
-        {cha_name === "CB" && <CBDefault position={[-3, 0.2, 0]} />}
-        {cha_name === "LUNA" && <LUNADefault position={[-3, 0.2, 0]} />}
-
-        <Undercha position={[-2.7, -2.5, 0]} />
-        <BigMagicCircle
-          position={[2, 0, 0]}
-          rotation={[0, Math.PI / 3, Math.PI / 2]}
+    <div className={`home-sound ${styles.home}`}>
+      <Canvas ref={canvasRef} dpr={dpr}>
+        <HomeScene
+          characterName={cha_name}
+          onFriend={menu.openFriends}
+          onLogout={menu.logout}
+          onQuickStart={closeAddFriendModal}
         />
-        <QuickstartButton
-          position={[2, 0, 0]}
-          rotation={[Math.PI / 2, 0, Math.PI / 6]}
-          // onClick={toQuickStart}
-          onClick={() => {
-            buttonClick();
-            closeAddFriendModal();
-          }}
-        />
-        <DeckButton
-          position={[3.7, -1.5, 1.3]}
-          rotation={[Math.PI / 2, 0, Math.PI / 6]}
-          onClick={() => buttonClick()}
-        />
-        <MypageButton
-          position={[-0.1, -1.5, -1]}
-          rotation={[Math.PI / 2, 0, Math.PI / 6]}
-          onClick={() => buttonClick()}
-        />
-        <CharacterButton
-          position={[1.8, 2.5, 0.1]}
-          rotation={[Math.PI / 2, 0, Math.PI / 6]}
-          onClick={() => buttonClick()}
-        />
-        {/* <Ranking position={[-6.2, 1, 0]} /> */}
-        <FriendBtn
-          position={[-5.8, 1, 0]}
-          onClick={() => {
-            openFriendPopup();
-            buttonClick();
-          }}
-        />
-        <LogoutBtn
-          position={[-5.8, -0.5, 0]}
-          onClick={() => {
-            logout();
-            logoutBtn();
-          }}
-        />
-        {/* <LogoutBtn position={[4.6, -2, 1.5]} scale={[0.5, 0.5, 0.5]} /> */}
-
-        {/* <BackgroundSpell
-          position={[-50, 20, -50]}
-          rotation={[0, Math.PI / 2, Math.PI / 2]}
-        /> */}
       </Canvas>
+      {/* 3D 메뉴는 키보드와 화면 읽기 프로그램으로 누를 수 없어 같은 일을 하는 버튼을 둔다. 포커스가 오면 보인다 */}
+      <nav className={styles.menu} aria-label="메뉴">
+        <button type="button" onClick={() => { quickStart(); navigate("/matching"); }}>빠른 시작</button>
+        <button type="button" onClick={() => { buttonClick(); navigate("/deck/deck"); }}>덱 설정</button>
+        <button type="button" onClick={() => { buttonClick(); navigate("/deck/character"); }}>캐릭터 변경</button>
+        <button type="button" onClick={() => { buttonClick(); navigate(`/profile/${userId}`); }}>마이페이지</button>
+        <button type="button" onClick={menu.openFriends}>친구</button>
+        <button type="button" onClick={menu.logout}>로그아웃</button>
+      </nav>
       {friendPopupFlag && (
         <Friend
           openAddFriendModal={openAddFriendModal}
