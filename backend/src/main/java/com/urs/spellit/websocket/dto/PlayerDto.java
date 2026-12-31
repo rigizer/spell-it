@@ -41,7 +41,7 @@ public class PlayerDto {
 		return PlayerDto.builder()
 				.session(session)
 				.memberId(member.getId())
-				.hp(200)
+				.hp(500) // 프론트 defaultHp 와 같은 값
 				.nickname(member.getNickname())
 				.level(member.getLevel())
 				.playCount(member.getPlayCount())
