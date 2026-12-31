@@ -16,6 +16,10 @@ import deckChangerImg from '@/assets/ui/cardChanges.png'
 import { useNavigate, useParams } from "react-router";
 import { assetImage } from '@/utils/assets';
 import { isTouched, pressable } from '@/utils/pointer';
+import { apiErrorMessage } from '@/utils/apiError';
+import { SessionExpiredError } from '@/utils/auth';
+import { indexInDeck, MAX_DECK_SIZE } from '@/utils/deck';
+import { noticeActions } from '@/store/notice';
 import CardView from './CardView';
 import '@/components/Modules/Lobby.css';
 
@@ -51,6 +55,8 @@ const User = () => {
   
   // 전체 캐릭터 목록
   const [characters, setCharacters] = useState<Array<GameCharacterType>>([]);
+  // 덱을 받기 전에 바꾸면 저장된 덱을 덮어쓰므로 그때까지는 바꿀 수 없다
+  const [isDeckLoaded, setIsDeckLoaded] = useState(false);
   useEffect(() => {
     API.get(
       'game/character',
@@ -68,6 +74,11 @@ const User = () => {
         console.log("유저정보 가져오기 성공");
         console.log(res.data);
         dispatch(userActions.setMyInfo(res.data));
+        setIsDeckLoaded(true);
+      })
+      .catch((err) => {
+        if (err instanceof SessionExpiredError) return;
+        dispatch(noticeActions.show({ message: apiErrorMessage(err, '덱을 불러오지 못했습니다.\n새로고침해 주세요.') }));
       })
     return () => {}
   }, [])
@@ -118,28 +129,23 @@ const User = () => {
     setTimeout(() => setIsShaking(false), 1000);
   }
 
-  // 카드 클릭했을 때 카드 추가 or 경고
+  // 카드 클릭했을 때 카드 추가 or 경고. 이미 덱에 있는 카드는 그대로 둔다 (빼는 것은 My Deck 에서 한다)
   const selectCard = (res: CardType) => {
-    let flag = false;
+    if (!isDeckLoaded) return;
 
-    for (const i of deck) {
-      if (i === res) {
-        flag = true;
-      }
-    }
-
-    if (!flag && deck.length < 5) {
+    if (indexInDeck(deck, res) < 0 && deck.length < MAX_DECK_SIZE) {
       // setDeck([...deck, res])
       dispatch(userActions.addCard(res));
       console.log('cardseledted')
       console.log(deck)
-    } else if (deck.length >= 5) {
+    } else if (deck.length >= MAX_DECK_SIZE) {
       shake()
     }
   };
   
   // 선택한 카드 삭제
   const removeCard = (index: number) => {
+    if (!isDeckLoaded) return;
     dispatch(userActions.removeCard(index));
     navigator.vibrate?.(200);
   };
@@ -147,11 +153,11 @@ const User = () => {
   // 터치 화면에서는 카드를 눌러 먼저 읽어 보고, 덱에 넣거나 빼는 것은 버튼으로 한다
   const [viewedCard, setViewedCard] = useState<CardType | null>(null);
   const viewedCardAction = () => {
-    if (!viewedCard) return;
-    const index = deck.findIndex(({ id }) => id === viewedCard.id);
+    if (!viewedCard || !isDeckLoaded) return;
+    const index = indexInDeck(deck, viewedCard);
     const close = () => setViewedCard(null);
     if (index >= 0) return { label: '덱에서 빼기', onClick: () => { removeCard(index); close(); } };
-    if (deck.length >= 5) return { label: '덱이 가득 찼어요' };
+    if (deck.length >= MAX_DECK_SIZE) return { label: '덱이 가득 찼어요' };
     return { label: '덱에 넣기', onClick: () => { selectCard(viewedCard); close(); } };
   };
 

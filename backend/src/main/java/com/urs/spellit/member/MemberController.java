@@ -4,20 +4,17 @@ import com.urs.spellit.common.util.SecurityUtil;
 import com.urs.spellit.game.entity.CardEntity;
 import com.urs.spellit.game.entity.GameCharacterEntity;
 import com.urs.spellit.member.model.dto.*;
-import com.urs.spellit.member.model.entity.Member;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/member")
 @RequiredArgsConstructor
 public class MemberController {
     private final MemberService memberService;
-    private final MemberRepository memberRepository;
 
     @GetMapping("/info") //내 정보 요청
     public ResponseEntity<MemberResponseDto> findMemberInfoById()
@@ -67,13 +64,6 @@ public class MemberController {
     @PostMapping("/friend/ask") //친구 신청
     public ResponseEntity<Long> addFriendWait(@RequestBody FriendWaitRequestDto friendWaitRequestDto)
     {
-        if(friendWaitRequestDto.getFriendId() == null || friendWaitRequestDto.getFriendId() == 0) {
-            Optional<Member> memberOpt = memberRepository.findByNickname(friendWaitRequestDto.getFriendNickname());
-            if(memberOpt.isEmpty()) {
-                return ResponseEntity.badRequest().body(0L);
-            }
-            friendWaitRequestDto.setFriendId(memberOpt.get().getId());
-        }
         FriendWaitResponseDto resDto = memberService.addFriendWait(friendWaitRequestDto);
         return ResponseEntity.ok(resDto.getReceiveMemberId());
     }
