@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState } from '@/store'
 import { AttackType } from '@/utils/Types'
 import { WebSocketContext } from '@/store/websocket'
+import { getValidToken } from '@/utils/auth'
 import { VOICE_API_URL } from '@/utils/config'
 import { comboFromEmotion } from '@/utils/damage'
 import { createTimers } from '@/utils/timers'
@@ -23,7 +24,12 @@ const ANALYSIS_TIMEOUT = 10000;
 const analyzeVoice = async (wav: Blob, signal: AbortSignal) => {
   const body = new FormData();
   body.append('blob', wav, 'audio.wav');
-  const res = await fetch(`${VOICE_API_URL}/voicetest`, { method: 'POST', body, signal });
+  const res = await fetch(`${VOICE_API_URL}/voicetest`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await getValidToken()}` },
+    body,
+    signal,
+  });
   if (!res.ok) throw new Error(`voicetest ${res.status}`);
   return comboFromEmotion(await res.json());
 };
@@ -179,7 +185,10 @@ const MyCombo = ({attack}: {attack: AttackType}) => {
                     <div>추가타!!</div>
                     <div>분노의 외침을 들려주세요</div>
                     {VOICE_API_URL && (
-                      <div className="voiceNotice">목소리는 서버에서 분석만 하고 저장하지 않아요</div>
+                      <div className="voiceNotice">
+                        화난 듯 크게 외치면 추가 데미지를 얻을 수도 있어요<br />
+                        목소리는 서버에서 분석만 하고 저장하지 않아요
+                      </div>
                     )}
                   </div>
                 </div>

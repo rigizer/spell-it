@@ -21,7 +21,8 @@ export type WavRecording = {
 
 export const startWavRecording = async (): Promise<WavRecording> => {
   await registerEncoder();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  // 자동 음량 조절은 작은 소리도 외침처럼 키우므로 끈다
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: false } });
   const release = () => stream.getTracks().forEach((track) => track.stop());
   try {
     const recorder = new MediaRecorder(stream, { mimeType: 'audio/wav' });
