@@ -1,5 +1,5 @@
 .settle-bg {
-	height: 100vh;
+	height: calc(var(--vh, 1vh) * 100);
 	background: url(../../../assets/InGame/BgImg1.png) no-repeat center;
 	background-size: cover;
 
@@ -96,7 +96,7 @@
 	top: 95px;
 	left: 128px;
 
-	font-size: xx-large;
+	font-size: max(32px, calc(var(--px, 1px) * 15));
 	font-weight: bolder;
 	white-space: nowrap;
 	color: rgb(255, 96, 96);

@@ -12,6 +12,10 @@ import ProfileHp from "../Items/ProfileHp";
 import { settleActions } from "@/store/settle";
 import { assetImage } from '@/utils/assets';
 import { createTimers } from '@/utils/timers';
+import { getDevice } from '@/utils/device';
+import { speechErrorMessage } from '@/utils/speech';
+
+const RECOGNITION_START_TIMEOUT = 3000;
 
 interface Spell {
     name: string;
@@ -68,6 +72,9 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   // const sec = useRef<number>(attack.card.cost);
   const [sec, setSec] = useState<number>(0);
 
+  // 음성 인식이 되지 않는 이유
+  const [speechError, setSpeechError] = useState<string | null>(null);
+
   // 이번 턴의 전체 공격 카드 수
   const attacks = useSelector((state: RootState) => (state.game.attacks));
 
@@ -75,6 +82,35 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   const accuracy = useSelector((state: RootState) => (state.game.accuracy))
   const isFirst = useSelector((state: RootState) => (state.player.p1?.isFirst))
   const comboTurn = useSelector((state: RootState) => (state.game.comboTurn))
+
+  // 음성 인식을 시작한다. 실패해도 턴은 제한 시간까지 그대로 진행된다
+  const startRecognition = (timers: ReturnType<typeof createTimers>, isLeft: () => boolean) => {
+    const showError = (error: string) => {
+      const message = speechErrorMessage(error, getDevice());
+      if (message && !isLeft()) setSpeechError(message);
+    };
+    if (!recognition) {
+      showError('unsupported');
+      return;
+    }
+    // 허용 창을 띄워 두었거나, 오류도 없이 시작되지 않는 경우
+    const notStarted = timers.after(() => showError('not-started'), RECOGNITION_START_TIMEOUT);
+    recognition.addEventListener('start', () => {
+      clearTimeout(notStarted);
+      if (!isLeft()) setSpeechError(null);
+    });
+    recognition.addEventListener('error', ({ error }) => {
+      clearTimeout(notStarted);
+      showError(error);
+    });
+    try {
+      recognition.start();
+    } catch (error) {
+      console.log('음성 인식 시작 실패', error);
+      clearTimeout(notStarted);
+      showError('service-not-allowed');
+    }
+  };
 
   // 주문 버튼 클릭시 음성 인식 시작
   const handleClick = (attack: AttackType, timers: ReturnType<typeof createTimers>, isLeft: () => boolean) => {
@@ -157,8 +193,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
 
     // 음성 인식 시작
     setSec(card.cost);
-    recognition?.start();
-    console.log('SpeechRecognition start!')
+    startRecognition(timers, isLeft);
 
     // 타이머
     const interval = timers.every(() => {
@@ -342,6 +377,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
   useEffect(()=>{
     const timers = createTimers();
     let left = false;
+    setSpeechError(null);
     setShowReady(true);
     timers.after(() => {
       setShowReady(false);
@@ -408,6 +444,7 @@ const MySpell = ({attack, idx}: {attack: AttackType, idx: number}) => {
             <div id='origin'>
               <div className="originSpellBox">{spanEl}</div>
             </div>
+            {speechError && <div className="speechError" role="alert">{speechError}</div>}
             </div>
             <div className="spell-bar-box">
               <img src={assetImage('InGame/SkillBar.png')} alt="" style={{width: '100%', height: '140px'}} />

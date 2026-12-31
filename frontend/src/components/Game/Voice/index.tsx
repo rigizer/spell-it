@@ -5,7 +5,7 @@ import { RootState } from '@/store';
 import { WebSocketContext } from '@/store/websocket';
 import API from '@/utils/API';
 import { getAccessToken } from '@/utils/auth';
-import { isMobileDevice } from '@/utils/device';
+import { isMobile } from '@/utils/device';
 import { createVoiceChat, type VoiceChat, type VoiceCredentials, type VoiceStatus } from '@/utils/voiceChat';
 
 import style from './index.module.css';
@@ -22,7 +22,7 @@ const STATUS_TEXT: Record<Status, string> = {
 };
 
 // 휴대폰과 태블릿에서는 음성 인식과 음성 채팅이 마이크를 함께 쓸 수 없다
-const isSupported = !isMobileDevice(navigator)
+const isSupported = !isMobile()
   && 'RTCPeerConnection' in window
   && !!navigator.mediaDevices?.getUserMedia;
 
@@ -32,6 +32,7 @@ const Voice = () => {
   const roomId = useSelector((state: RootState) => state.room.roomId);
   const isFirst = useSelector((state: RootState) => state.player.p1?.isFirst);
   // 방어 중에는 마이크 소리의 크기를 재므로, 상대에게 들리는 소리는 공격 차례에만 보낸다
+  const readyTurn = useSelector(({ game }: RootState) => game.readyTurn);
   const isMyTurn = useSelector(({ game }: RootState) =>
     game.attackTurn && game.attackCheck && !!game.attacks[game.idx]?.isMine);
 
@@ -130,7 +131,7 @@ const Voice = () => {
   else if (status === 'connected' && isMyTurn) text = '내 목소리가 전달되고 있어요';
 
   return (
-    <section className={style.voice} aria-label="음성 채팅" onMouseDown={keepFocus}>
+    <section className={`${style.voice} ${readyTurn ? style.ready : ''}`} aria-label="음성 채팅" onMouseDown={keepFocus}>
       <audio ref={audioRef} autoPlay></audio>
       <div className={style.status} role="status">{text}</div>
       <div className={style.buttons}>

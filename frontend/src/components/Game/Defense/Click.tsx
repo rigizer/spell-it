@@ -16,6 +16,8 @@ import image3 from "@/assets/minigame/Image3.png";
 import image4 from "@/assets/minigame/Image4.png";
 import image5 from "@/assets/minigame/Image5.png";
 import { assetImage } from '@/utils/assets';
+import { createTapFilter } from '@/utils/defense';
+import { isMobile } from '@/utils/device';
 
 interface onTimeProp {
   onTime: boolean;
@@ -64,7 +66,7 @@ const Click = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
   // 해당 이벤트의 키가 space라면 클릭수 + 1
   const addClick = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.code === "Space" && onTime) {
-      setClicked(clicked + 1);
+      setClicked((count) => count + 1);
       circleRef.current?.classList.remove("active");
     }
   };
@@ -73,6 +75,28 @@ const Click = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
       circleRef.current?.classList.add("active");
     }
   }
+
+  // 화면을 두드려도 연타로 센다. 마우스는 지금처럼 받지 않는다
+  useEffect(() => {
+    if (!onTime) return;
+    const isNewTap = createTapFilter();
+    const press = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") circleRef.current?.classList.add("active");
+    };
+    const release = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") return;
+      circleRef.current?.classList.remove("active");
+      if (e.type === "pointerup" && isNewTap(e.timeStamp)) setClicked((count) => count + 1);
+    };
+    window.addEventListener("pointerdown", press);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => {
+      window.removeEventListener("pointerdown", press);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, [onTime]);
 
   // 이미지 변경
   useEffect(() => {
@@ -127,7 +151,7 @@ const Click = ({ onTime, handleTimer, isDone, handleResult }: onTimeProp) => {
             <div id="origin">
               <div className="explain">
                 {/* {onTime ? <div>{clicked}</div> : <></>} */}
-                {onTime && clicked === 0 && <div>스페이스바를 연타하여 마법진을 파괴하세요</div>}
+                {onTime && clicked === 0 && <div>{isMobile() ? "화면을" : "스페이스바를"} 연타하여 마법진을 파괴하세요</div>}
               </div>
               <div>
                 {!onTime && !isDone ? (

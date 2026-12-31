@@ -19,6 +19,13 @@
   z-index: 5;
 }
 
+/* 대전 화면(MatchScreen) 안에서는 주소창을 뺀 실제 높이를 쓴다 */
+/* 가로로 긴 휴대폰에서는 3D 배경의 끝이 보여 같은 색으로 잇는다 */
+.match-shell .box2 {
+  height: 100%;
+  background-color: #02040a;
+}
+
 .canvas {
   position: fixed;
   top: 0;

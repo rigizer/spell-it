@@ -5,6 +5,7 @@ import type { GLTF } from "three-stdlib";
 import { useRef, useEffect } from "react";
 import type { ThreeElements } from '@react-three/fiber';
 import { createTimers } from '@/utils/timers';
+import { playEffect } from '@/utils/effectSound';
 
 type AllGLTFResult = GLTF & {
   nodes: {
@@ -92,8 +93,7 @@ export function CBDefault1(props: Props & ThreeElements["group"]) {
         timers.after(() => {
           const test = timers.every(() => {
             if (props.isSpell) {
-              attacked = new Audio("/bgm/damaged.mp3");
-              attacked.play();
+              attacked = playEffect("/bgm/damaged.mp3");
             }
           }, 500);
           timers.after(() => {
@@ -197,8 +197,7 @@ export function AKDefault1(props: Props & ThreeElements["group"]) {
         timers.after(() => {
           const test = timers.every(() => {
             if (props.isSpell) {
-              attacked = new Audio("/bgm/damaged.mp3");
-              attacked.play();
+              attacked = playEffect("/bgm/damaged.mp3");
             }
           }, 500);
           timers.after(() => {
@@ -307,8 +306,7 @@ export function LUNADefault1(props: Props & ThreeElements["group"]) {
         timers.after(() => {
           const test = timers.every(() => {
             if (props.isSpell) {
-              attacked = new Audio("/bgm/damaged.mp3");
-              attacked.play();
+              attacked = playEffect("/bgm/damaged.mp3");
             }
           }, 500);
           timers.after(() => {

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useEffect } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { BatchedRenderer, QuarksLoader } from "@/utils/quarks";
 import { Group } from "three";
+import { playEffect } from '@/utils/effectSound';
 
 
 interface Props {
@@ -21,7 +22,6 @@ const SnowStorm: React.FC<Props> = ({
 	handleIdx,
 	setIsStart
 }: Props) => {
-  const { size } = useThree();
   const sceneRef = useRef<Group>(null);
   const batchSystemRef = useRef<BatchedRenderer | null>(null);
 
@@ -55,7 +55,7 @@ const SnowStorm: React.FC<Props> = ({
         scene.scale.set(0.7, 0.7, 0.7);
       });
     }
-  }, [size]);
+  }, []);
 
   // scene 애니메이션
   useFrame((state, delta) => {
@@ -82,10 +82,8 @@ const SnowStorm: React.FC<Props> = ({
     let sound2: HTMLAudioElement | null = null;
 
     if (isSpell) {
-      sound = new Audio("/bgm/icecrack.mp3");
-      sound.play();
-      sound2 = new Audio("/bgm/icespell.mp3");
-      sound2.play();
+      sound = playEffect("/bgm/icecrack.mp3");
+      sound2 = playEffect("/bgm/icespell.mp3");
     }
     return () => {
       if (sound && sound2) {

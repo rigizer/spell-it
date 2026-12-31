@@ -5,8 +5,8 @@
 
 .vs {
     position: absolute;
-    top: 50vh;
-    left: 50vw;
+    top: calc(var(--vh, 1vh) * 50);
+    left: calc(var(--vw, 1vw) * 50);
     transform: translate(-50%, -50%);
 }
 
@@ -20,8 +20,8 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    width: 40vw;
-    font-size: 12pt;
+    width: min(calc(var(--vw, 1vw) * 40), calc(var(--vh, 1vh) * 78));
+    font-size: max(12pt, calc(var(--px, 1px) * 12));
 }
 
 .character{
@@ -70,7 +70,7 @@
 }
 
 .player1 div, .player2 div {
-    font-size: 24pt;
+    font-size: max(24pt, calc(var(--px, 1px) * 14));
 }
 
 .leftSlider {

@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { Sprite, SpriteMaterial } from "three";
 import * as THREE from "three";
 import { useDispatch } from "react-redux";
 import { settleActions } from "@/store/settle";
 import { createTimers } from '@/utils/timers';
+import { playEffect } from '@/utils/effectSound';
 
 interface Props {
   handleSpell: () => void;
@@ -23,7 +24,6 @@ const Lightning: React.FC<Props> = ({
 	handleIdx,
 	setIsStart
 }: Props) => {
-  const { size } = useThree();
   const sceneRef = useRef<THREE.Group>(null);
   const lightningRef = useRef<Sprite | null>(null);
 	const dispatch = useDispatch();
@@ -54,7 +54,7 @@ const Lightning: React.FC<Props> = ({
       lightningRef.current = sprite;
       scene.add(sprite);
     }
-  }, [size]);
+  }, []);
 
   useFrame((state, delta) => {
     const lightning = lightningRef.current;
@@ -92,9 +92,7 @@ const Lightning: React.FC<Props> = ({
     const timers = createTimers();
     const sounds: HTMLAudioElement[] = [];
     const interval = timers.every(() => {
-      const sound = new Audio("/bgm/thunder.mp3");
-      sounds.push(sound);
-      sound.play().catch((error) => console.log("효과음 재생 중단", error));
+      sounds.push(playEffect("/bgm/thunder.mp3"));
     }, 500);
     timers.after(() => clearInterval(interval), 4000);
 

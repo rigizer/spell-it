@@ -5,14 +5,14 @@
   position: absolute;
   /* display: flex; */
   /* justify-content: center; */
-  top: 50vh;
-  left: 50vw;
+  top: calc(var(--vh, 1vh) * 50);
+  left: calc(var(--vw, 1vw) * 50);
   transform: translate(-50%, -50%);
 }
 .loadingBg{
   position: absolute;
-  width: 100vw;
-  height: 100vh;
+  width: calc(var(--vw, 1vw) * 100);
+  height: calc(var(--vh, 1vh) * 100);
   object-fit: cover;
 }
 .loadingCircle{
@@ -65,4 +65,7 @@ h1 span:nth-child(15) { -webkit-animation-delay: 1.4s; animation-delay: 1.4s; }
   100% {
     top: -20px;
   }
+}
+.loading h1 {
+  white-space: nowrap;
 }

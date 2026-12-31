@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react"
+import { useContext, useEffect, useRef, useState } from "react"
 import { useDispatch, useSelector, useStore } from "react-redux"
 import { useNavigate } from "react-router";
 
@@ -12,6 +12,14 @@ import Versus from "./Versus"
 import Loading from "./Loading"
 import { friendsActions } from '../../store/friends';
 import { resetMatch } from '@/store/match';
+import MatchScreen, { MatchStage } from '@/components/MatchScreen';
+import { usePortrait } from '@/components/MatchScreen/RotatePrompt';
+import SpeechNotice from '@/components/MatchScreen/SpeechNotice';
+import { getDevice } from '@/utils/device';
+import { getSpeechWarning } from '@/utils/speech';
+
+// 음성 인식 안내는 한 번 확인하면 다시 묻지 않는다
+let isWarningRead = false;
 
 
 const Matching = () => {
@@ -33,7 +41,19 @@ const Matching = () => {
   useEffect(() => {
     setMusic("battle");
   }, [])
+  const [warning, setWarning] = useState(() => (isWarningRead ? null : getSpeechWarning(
+    getDevice(),
+    !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+  )));
+
+  // 안내를 확인하고 화면을 가로로 돌린 뒤에 상대를 찾는다. 시작한 뒤에는 화면을 돌려도 다시 시작하지 않는다
+  const isPortrait = usePortrait();
+  // 대전을 신청한 쪽은 이미 요청을 보냈으므로 기다리기만 한다
+  const canStart = (!warning && !isPortrait) || isFriendMatchRequesting;
+  const isStarted = useRef(false);
   useEffect(() => {
+    if (!canStart || isStarted.current) return;
+    isStarted.current = true;
     console.log(memberId)
     if (isFriendMatch) {
       send({
@@ -56,10 +76,24 @@ const Matching = () => {
     } else {
       dispatch(friendsActions.setIsFriendMatchRequesting(false));
     }
+  }, [canStart]);
+
+  useEffect(() => {
     // 게임으로 넘어가지 않고 화면을 벗어나면 대기열, 초대, 방에서 나간다
     return () => {
-      const { game, matching, room } = store.getState();
+      const { game, matching, room, friends } = store.getState();
       if (game.readyTurn) return;
+      // 수락한 뒤 안내에서 돌아갔으면 기다리는 친구에게 거절로 알린다
+      if (friends.isFriendMatch) {
+        send({
+          event: 'matchResponse',
+          memberId: me.id,
+          roomId: 0,
+          data: { otherId: friends.matchRequestPlayer?.id, response: false },
+        });
+        dispatch(friendsActions.setIsFriendMatch(false));
+        dispatch(friendsActions.setMatchRequestPlayer(null));
+      }
       send({ event: 'leaveMatch', roomId: matching.connected ? room.roomId : 0, data: '' });
       dispatch(resetMatch());
     }
@@ -79,12 +113,25 @@ const Matching = () => {
     }
   }, [readyTurn, navigate]);
 
-  
+  const goHome = () => navigate('/home', { replace: true });
+
   return (
-    <div>
-      { !connected && <Loading/> }
-      { connected && <Versus/> }
-    </div>
+    <MatchScreen isPlaying={connected} onHome={connected ? undefined : goHome}>
+      <MatchStage>
+        { !connected && <Loading/> }
+        { connected && <Versus/> }
+      </MatchStage>
+      {warning && !connected && (
+        <SpeechNotice
+          warning={warning}
+          onHome={goHome}
+          onContinue={() => {
+            isWarningRead = true;
+            setWarning(null);
+          }}
+        />
+      )}
+    </MatchScreen>
   )
   }
   export default Matching
