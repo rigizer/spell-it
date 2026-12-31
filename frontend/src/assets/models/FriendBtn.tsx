@@ -18,7 +18,7 @@ type GLTFResult = GLTF & {
 
 export default function FriendBtn(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/friend.glb"
+    "/models/homeglb/friend.glb"
   ) as GLTFResult;
 
   const friendRef = useRef<THREE.Mesh>(null);

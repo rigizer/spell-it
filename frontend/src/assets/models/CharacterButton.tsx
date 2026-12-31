@@ -18,7 +18,7 @@ type GLTFResult = GLTF & {
 
 export default function CharacterButton(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/character.glb"
+    "/models/homeglb/character.glb"
   ) as GLTFResult;
   const characterRef = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);

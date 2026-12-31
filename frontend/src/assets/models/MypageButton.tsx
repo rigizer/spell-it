@@ -21,7 +21,7 @@ type GLTFResult = GLTF & {
 
 export default function MypageButton(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/mypagebutton.glb"
+    "/models/homeglb/mypagebutton.glb"
   ) as GLTFResult;
 
   const myPageRef = useRef<THREE.Mesh>(null);

@@ -20,7 +20,7 @@ type GLTFResult = GLTF & {
 
 export default function CBDefault(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/CB_default.glb"
+    "/models/homeglb/CB_default.glb"
   ) as GLTFResult;
 
   const magicianRef = useRef<THREE.Mesh>(null);

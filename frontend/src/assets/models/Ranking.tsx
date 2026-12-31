@@ -16,7 +16,7 @@ type GLTFResult = GLTF & {
 
 export default function Ranking(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/ranking.glb"
+    "/models/homeglb/ranking.glb"
   ) as GLTFResult;
 
   const rankingRef = useRef<THREE.Mesh>(null);

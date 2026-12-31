@@ -19,7 +19,7 @@ type GLTFResult = GLTF & {
 
 export default function DeckButton(props: JSX.IntrinsicElements["group"]) {
   const { nodes, materials } = useGLTF(
-    "./models/homeglb/deckbutton.glb"
+    "/models/homeglb/deckbutton.glb"
   ) as GLTFResult;
 
   const deckRef = useRef<THREE.Mesh>(null);
