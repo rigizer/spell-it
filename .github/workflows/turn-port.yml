@@ -41,6 +41,13 @@ jobs:
           EOF
       - name: Preflight (read-only)
         run: ssh pi bash -s < .github/turn-port/preflight.sh
+      - name: Apply
+        run: ssh pi bash -s < .github/turn-port/apply.sh
+      - name: Verify
+        run: ssh pi bash -s < .github/turn-port/verify.sh
+      - name: TURN test on the server
+        if: ${{ !cancelled() }}
+        run: ssh pi python3 - < .github/turn-port/turn_test.py
       - name: External check
         if: ${{ !cancelled() }}
         env:
