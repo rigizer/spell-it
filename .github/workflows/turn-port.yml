@@ -1,0 +1,53 @@
+name: Move TURN port (one-off)
+on:
+  push:
+    branches: [chore/turn-port]
+permissions:
+  contents: read
+# 진행 중인 배포와 겹치지 않게 한다
+concurrency:
+  group: deploy-raspberrypi
+  cancel-in-progress: false
+jobs:
+  turn-port:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare SSH
+        env:
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          H: ${{ secrets.SSH_HOST }}
+          P: ${{ secrets.SSH_PORT }}
+          U: ${{ secrets.SSH_USER }}
+        run: |
+          umask 077; mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/k
+          printf '%s\n' "$HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host pi
+            HostName $H
+            Port $P
+            User $U
+            IdentityFile ~/.ssh/k
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            ConnectTimeout 20
+            ServerAliveInterval 15
+          EOF
+      - name: Preflight (read-only)
+        run: ssh pi bash -s < .github/turn-port/preflight.sh
+      - name: External check
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          SITE="$(gh api "repos/$GITHUB_REPOSITORY" --jq .homepage)"
+          echo "::add-mask::$SITE"
+          export SITE
+          python3 .github/turn-port/external.py
